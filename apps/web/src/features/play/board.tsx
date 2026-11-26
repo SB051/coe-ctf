@@ -42,7 +42,7 @@ export function Board({ initial }: { initial: BoardData }) {
         </p>
       )}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-3 lg:grid-cols-[minmax(15rem,1.4fr)_repeat(auto-fit,minmax(8rem,1fr))]">
         <Stat label="เวลาที่เหลือ" wide>
           <Countdown startedAt={data.event.startedAt} endedAt={data.event.endedAt} />
         </Stat>
@@ -120,7 +120,7 @@ function Stat({ label, wide, children }: { label: string; wide?: boolean; childr
   return (
     <div className={cn("bg-surface px-4 py-3", wide && "col-span-2 sm:col-span-1")}>
       <dt className="truncate text-sm text-ink-2">{label}</dt>
-      <dd className="font-display text-2xl font-semibold tabular-nums">{children}</dd>
+      <dd className="font-display text-2xl font-semibold whitespace-nowrap tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -143,6 +143,7 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setResult(null);
     const res = await ev.submit.post({ answer });
     setBusy(false);
     if (res.error) return setError(errorMessage(res.error));

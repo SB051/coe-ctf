@@ -70,7 +70,7 @@ export function TeamLobby({ event, canChange }: { event: EventDetail; canChange:
             const full = t.members.length >= event.teamSizeLimit;
             return (
               <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {t.name}
                     {mine && <Badge tone="signal">ทีมของฉัน</Badge>}
