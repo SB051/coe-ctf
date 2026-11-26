@@ -1,22 +1,27 @@
+import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { Trace, traceLevels } from "@/components/ui/trace";
+import { typeLabel } from "@/features/play/lib";
+import { serverApi } from "@/lib/api-server";
 import { formatDateTime } from "@/lib/format";
 
-// DEMO DATA for the public shell. The `play` slice replaces it with published events from the API.
 const DAY = 86_400_000;
-function sampleEvents(now: number) {
-  return [
-    { name: "CoE CTF รอบฝึกซ้อม 2569", type: "แข่งเดี่ยว", registerStart: now - 6 * DAY, registerEnd: now + 9 * DAY, start: now - 2 * DAY, end: now + 9 * DAY },
-    { name: "PSU Inter-School CTF", type: "แข่งเป็นทีม", registerStart: now + 2 * DAY, registerEnd: now + 12 * DAY, start: now + 14 * DAY, end: now + 15 * DAY },
-    { name: "Hardware Hacking Day", type: "แข่งเป็นทีม", registerStart: now + 10 * DAY, registerEnd: now + 18 * DAY, start: now + 19 * DAY, end: now + 20 * DAY },
-  ];
-}
 
-export default function LandingPage() {
-  // Server component rendered per request; the demo schedule is relative to now.
+export default async function LandingPage() {
+  const { api } = await serverApi();
+  // Server component rendered per request: the schedule window is relative to now.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const events = sampleEvents(now);
+  const time = (d: Date | string) => new Date(d).getTime();
+  const events = ((await api.public.events.get()).data ?? []).slice(0, 6).map((e) => ({
+    id: e.id,
+    name: e.name,
+    type: typeLabel[e.type],
+    registerStart: time(e.registerStartedAt),
+    registerEnd: time(e.registerEndedAt),
+    start: time(e.startedAt),
+    end: time(e.endedAt),
+  }));
   const win = { from: now - 7 * DAY, to: now + 21 * DAY };
   const nowX = (now - win.from) / (win.to - win.from);
 
@@ -49,10 +54,11 @@ export default function LandingPage() {
             </p>
           </div>
           <ol className="relative mt-6 flex flex-col">
+            {events.length === 0 && <li className="border-t border-bezel-2 py-4 text-chrome-ink-2">ยังไม่มีการแข่งขันที่ประกาศ</li>}
             {events.map((e) => (
-              <li key={e.name} className="grid grid-cols-1 gap-x-6 gap-y-1 border-t border-bezel-2 py-4 md:grid-cols-[16rem_1fr] md:items-center">
+              <li key={e.id} className="grid grid-cols-1 gap-x-6 gap-y-1 border-t border-bezel-2 py-4 md:grid-cols-[16rem_1fr] md:items-center">
                 <div>
-                  <p className="font-medium">{e.name}</p>
+                  <Link href={`/scoreboard/${e.id}`} className="font-medium hover:underline">{e.name}</Link>
                   <p className="text-sm text-chrome-ink-2">
                     {e.type}, เริ่ม {formatDateTime(e.start)}
                   </p>
