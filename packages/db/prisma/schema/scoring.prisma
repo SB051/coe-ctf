@@ -1,0 +1,39 @@
+// Score ledger (legacy `transactions`). Append-only: the scoreboard is SUM(score) grouped by
+// team (team events) or user (solo events). Never UPDATE rows. The only DELETE is the admin
+// "remove transaction" correction (legacy admin/events.py delete_transaction), owned by admin-events.
+//
+// Race-safety lives in partial UNIQUE indexes written as raw SQL in the migration
+// (Prisma cannot express them; see CONVENTIONS.md "Raw SQL the schema cannot express"):
+//   score_tx_first_blood_uq   (event_challenge_id)            WHERE status = 'first_blood'
+//   score_tx_team_solve_uq    (event_challenge_id, team_id)   WHERE status IN ('first_blood','success') AND team_id IS NOT NULL
+//   score_tx_user_solve_uq    (event_challenge_id, user_id)   WHERE status IN ('first_blood','success') AND team_id IS NULL
+//   score_tx_team_hint_uq     (event_challenge_id, team_id)   WHERE type = 'hint' AND team_id IS NOT NULL
+//   score_tx_user_hint_uq     (event_challenge_id, user_id)   WHERE type = 'hint' AND team_id IS NULL
+// Submit flow: INSERT status=first_blood; on unique violation of score_tx_first_blood_uq retry as success.
+
+model ScoreTransaction {
+  id               String                 @id @default(uuid()) @db.Uuid
+  type             ScoreTransactionType
+  status           ScoreTransactionStatus @default(fail)
+  score            Int
+  eventId          String                 @map("event_id") @db.Uuid
+  eventChallengeId String                 @map("event_challenge_id") @db.Uuid
+  /// The submitted answer as typed ("" for hints). Admin-only.
+  answer           String                 @default("")
+  /// Set for team events; null for solo events.
+  teamId           String?                @map("team_id") @db.Uuid
+  userId           String                 @map("user_id") @db.Uuid
+  legacyId         String?                @unique @map("legacy_id")
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  event          Event          @relation(fields: [eventId], references: [id])
+  eventChallenge EventChallenge @relation(fields: [eventChallengeId], references: [id])
+  team           Team?          @relation(fields: [teamId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+
+  @@index([eventId, teamId, score])
+  @@index([eventId, userId, score])
+  @@index([eventId, createdAt])
+  @@index([eventChallengeId, status])
+  @@map("score_transactions")
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@coe-ctf/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc -p . --noEmit",
+    "lint": "eslint .",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "@elysiajs/eden": "1.4.9",
+    "@phosphor-icons/react": "2.1.10",
+    "better-auth": "1.7.28",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@coe-ctf/api": "workspace:*",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/bun": "1.4.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}

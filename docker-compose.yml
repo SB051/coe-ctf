@@ -1,0 +1,40 @@
+# Dev only. Host ports are offset (5442, 9040/9041) to avoid clashing with other local stacks.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: coe
+      POSTGRES_PASSWORD: coe
+      POSTGRES_DB: coe_ctf
+    ports: ["127.0.0.1:5442:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coe -d coe_ctf"]
+      interval: 2s
+      retries: 30
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: coeminio
+      MINIO_ROOT_PASSWORD: coeminio-secret
+    ports: ["127.0.0.1:9040:9000", "127.0.0.1:9041:9001"]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      retries: 30
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: >
+      sh -c "mc alias set local http://minio:9000 coeminio coeminio-secret &&
+             mc mb --ignore-existing local/coe-ctf && echo bucket ready"
+    restart: "no"
+
+volumes:
+  pgdata:
+  miniodata:

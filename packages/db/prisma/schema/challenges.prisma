@@ -1,0 +1,72 @@
+// Challenge bank. Challenges are reusable: events attach them via EventChallenge, courses via CourseContent.
+
+model Category {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @unique @db.VarChar(50)
+  legacyId    String?      @unique @map("legacy_id")
+  status      RecordStatus @default(active)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String?      @map("created_by") @db.Uuid
+  updatedById String?      @map("updated_by") @db.Uuid
+
+  createdBy  User?       @relation("CategoryCreatedBy", fields: [createdById], references: [id])
+  updatedBy  User?       @relation("CategoryUpdatedBy", fields: [updatedById], references: [id])
+  challenges Challenge[]
+
+  @@index([status])
+  @@map("categories")
+}
+
+model Challenge {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String       @db.VarChar(256)
+  description  String       @default("")
+  categoryId   String?      @map("category_id") @db.Uuid
+  hardLevel    HardLevel?   @map("hard_level")
+  hint         String       @default("")
+  /// For answerType=flag this is the inner part: the accepted answer is `${event.flagPrefix}{${answer}}`.
+  answer       String       @db.VarChar(512)
+  answerType   AnswerType   @default(flag) @map("answer_type")
+  challengeUrl String       @default("") @map("challenge_url")
+  legacyId     String?      @unique @map("legacy_id")
+  status       RecordStatus @default(active)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById  String?      @map("created_by") @db.Uuid
+  updatedById  String?      @map("updated_by") @db.Uuid
+
+  category          Category?           @relation(fields: [categoryId], references: [id])
+  createdBy         User?               @relation("ChallengeCreatedBy", fields: [createdById], references: [id])
+  updatedBy         User?               @relation("ChallengeUpdatedBy", fields: [updatedById], references: [id])
+  resources         ChallengeResource[]
+  eventChallenges   EventChallenge[]
+  courseContents    CourseContent[]
+  courseTransactions CourseTransaction[]
+
+  @@index([categoryId, status])
+  @@map("challenges")
+}
+
+/// Downloadable files attached to a challenge (legacy GridFS `file`).
+model ChallengeResource {
+  id          String       @id @default(uuid()) @db.Uuid
+  challengeId String       @map("challenge_id") @db.Uuid
+  fileKey     String       @map("file_key")
+  fileName    String       @map("file_name")
+  contentType String       @default("application/octet-stream") @map("content_type")
+  size        Int          @default(0)
+  legacyId    String?      @unique @map("legacy_id")
+  status      RecordStatus @default(active)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String?      @map("created_by") @db.Uuid
+  updatedById String?      @map("updated_by") @db.Uuid
+
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+  createdBy User?     @relation("ChallengeResourceCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?     @relation("ChallengeResourceUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([challengeId, status])
+  @@map("challenge_resources")
+}

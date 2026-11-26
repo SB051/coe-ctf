@@ -1,0 +1,97 @@
+// Shared generator, datasource and enums. One file per domain lives next to this one.
+//
+// AUDIT BLOCK - Prisma has no mixins, so every content model repeats this block verbatim:
+//   legacyId    String?      @unique @map("legacy_id")   // Mongo ObjectId hex, set only by data-migration
+//   status      RecordStatus @default(active)             // soft delete: never DELETE rows, set status = deleted
+//   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+//   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+//   createdById String?      @map("created_by") @db.Uuid
+//   updatedById String?      @map("updated_by") @db.Uuid
+//   + the two User relations, named "<Model>CreatedBy" / "<Model>UpdatedBy"
+// created_by / updated_by are nullable because legacy rows have them missing (the Mongo field was `require=`, a typo).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Legacy "disactive" (and media "trash") map to `deleted`.
+enum RecordStatus {
+  active
+  deleted
+}
+
+/// Legacy users.status: active | disactive | unregistered.
+enum UserStatus {
+  active
+  suspended
+  unregistered
+}
+
+/// Global roles. Legacy users.roles list values. `staff` came from PSU/EngPSU OAuth and has no
+/// permission checks of its own in the legacy app; `admin` gates every admin view.
+enum UserRole {
+  admin
+  staff
+  user
+}
+
+enum EventType {
+  solo
+  team
+}
+
+/// Per-event role (legacy EVENT_ROLES).
+enum EventRoleKind {
+  competitor
+  contributor
+}
+
+enum AnswerType {
+  flag
+  plaintext
+}
+
+enum HardLevel {
+  easy
+  medium
+  hard
+}
+
+enum ScoreTransactionType {
+  answer
+  hint
+}
+
+enum ScoreTransactionStatus {
+  first_blood
+  success
+  fail
+  hint
+}
+
+enum CourseContentType {
+  header
+  section
+  question
+}
+
+enum CourseTransactionType {
+  section
+  question
+}
+
+enum CourseTransactionResult {
+  success
+  failed
+}
+
+enum MediaType {
+  image
+  file
+}

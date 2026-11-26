@@ -1,0 +1,24 @@
+// Legacy declared Organization twice (users.py: name/logo/provice, organizations.py: name/description/image).
+// Unified here: both image fields -> imageKey, `provice` -> province.
+
+model Organization {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @db.VarChar(255)
+  description String       @default("")
+  province    String       @default("")
+  imageKey    String?      @map("image_key")
+  legacyId    String?      @unique @map("legacy_id")
+  status      RecordStatus @default(active)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String?      @map("created_by") @db.Uuid
+  updatedById String?      @map("updated_by") @db.Uuid
+
+  createdBy User? @relation("OrganizationCreatedBy", fields: [createdById], references: [id])
+  updatedBy User? @relation("OrganizationUpdatedBy", fields: [updatedById], references: [id])
+  users     User[] @relation("UserOrganization")
+  teams     Team[]
+
+  @@index([status])
+  @@map("organizations")
+}

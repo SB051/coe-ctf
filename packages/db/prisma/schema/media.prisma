@@ -1,0 +1,25 @@
+// Uploaded files referenced from markdown / course covers (legacy `media`, GridFS -> MinIO).
+// Legacy ticket/breach references pointed at models that do not exist in this app and are dropped.
+
+model Media {
+  id          String       @id @default(uuid()) @db.Uuid
+  fileKey     String       @map("file_key")
+  name        String
+  type        MediaType
+  contentType String       @default("application/octet-stream") @map("content_type")
+  size        Int          @default(0)
+  isEncrypted Boolean      @default(false) @map("is_encrypted")
+  ipAddress   String       @default("0.0.0.0") @map("ip_address")
+  ownerId     String?      @map("owner_id") @db.Uuid
+  legacyId    String?      @unique @map("legacy_id")
+  status      RecordStatus @default(active)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner          User?           @relation("MediaOwner", fields: [ownerId], references: [id])
+  courseCovers   Course[]        @relation("CourseCover")
+  contentHeaders CourseContent[] @relation("CourseContentHeader")
+
+  @@index([ownerId, status])
+  @@map("media")
+}

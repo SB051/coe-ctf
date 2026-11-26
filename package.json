@@ -1,0 +1,17 @@
+{
+  "name": "coe-ctf",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun run services && bun run --cwd packages/db migrate:deploy && bun run --cwd packages/db seed && bun run --filter './apps/*' dev",
+    "services": "docker compose up -d --wait postgres minio && docker compose run --rm minio-init",
+    "build": "bun run --filter './apps/*' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "lint": "bun run --filter '*' lint",
+    "test": "bun run --filter '*' test",
+    "db:migrate": "bun run --cwd packages/db migrate:dev",
+    "db:seed": "bun run --cwd packages/db seed",
+    "db:studio": "bun run --cwd packages/db studio"
+  }
+}

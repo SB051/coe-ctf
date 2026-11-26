@@ -1,0 +1,113 @@
+// Competitions. Window semantics (legacy):
+//   register*  - joining with the event code / creating/joining teams is allowed (admins bypass)
+//   started/ended - challenge page and flag submission open (admins bypass)
+//   publish*   - when the event is listed / its public scoreboard is visible
+
+model Event {
+  id                  String       @id @default(uuid()) @db.Uuid
+  /// Join code players type to enter the event.
+  code                String       @unique @db.VarChar(256)
+  name                String       @db.VarChar(256)
+  description         String       @default("")
+  type                EventType    @default(solo)
+  /// e.g. "CoECTF" -> answers look like CoECTF{...}
+  flagPrefix          String       @map("flag_prefix")
+  startedAt           DateTime     @map("started_at") @db.Timestamptz(3)
+  endedAt             DateTime     @map("ended_at") @db.Timestamptz(3)
+  registerStartedAt   DateTime     @map("register_started_at") @db.Timestamptz(3)
+  registerEndedAt     DateTime     @map("register_ended_at") @db.Timestamptz(3)
+  publishStartedAt    DateTime     @map("publish_started_at") @db.Timestamptz(3)
+  publishEndedAt      DateTime     @map("publish_ended_at") @db.Timestamptz(3)
+  legacyId            String?      @unique @map("legacy_id")
+  status              RecordStatus @default(active)
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById         String?      @map("created_by") @db.Uuid
+  updatedById         String?      @map("updated_by") @db.Uuid
+
+  createdBy         User?              @relation("EventCreatedBy", fields: [createdById], references: [id])
+  updatedBy         User?              @relation("EventUpdatedBy", fields: [updatedById], references: [id])
+  eventChallenges   EventChallenge[]
+  roles             EventRole[]
+  competitors       EventCompetitor[]
+  teams             Team[]
+  teamMembers       TeamMember[]
+  scoreTransactions ScoreTransaction[]
+
+  @@index([status, publishStartedAt])
+  @@map("events")
+}
+
+/// A challenge placed in an event with its scoring. CHECK constraints live in raw SQL (see migrations):
+///   first_blood_score >= 0, success_score >= 0, hint_score <= 0, fail_score <= 0
+model EventChallenge {
+  id              String       @id @default(uuid()) @db.Uuid
+  eventId         String       @map("event_id") @db.Uuid
+  challengeId     String       @map("challenge_id") @db.Uuid
+  firstBloodScore Int          @default(0) @map("first_blood_score")
+  successScore    Int          @default(0) @map("success_score")
+  /// Negative or zero. Charged once per solver when the hint is opened.
+  hintScore       Int          @default(0) @map("hint_score")
+  /// Negative or zero. Charged on every wrong answer.
+  failScore       Int          @default(0) @map("fail_score")
+  legacyId        String?      @unique @map("legacy_id")
+  status          RecordStatus @default(active)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?      @map("created_by") @db.Uuid
+  updatedById     String?      @map("updated_by") @db.Uuid
+
+  event             Event              @relation(fields: [eventId], references: [id])
+  challenge         Challenge          @relation(fields: [challengeId], references: [id])
+  createdBy         User?              @relation("EventChallengeCreatedBy", fields: [createdById], references: [id])
+  updatedBy         User?              @relation("EventChallengeUpdatedBy", fields: [updatedById], references: [id])
+  scoreTransactions ScoreTransaction[]
+
+  @@unique([eventId, challengeId])
+  @@map("event_challenges")
+}
+
+/// Membership of a user in an event (created when they join with the event code).
+model EventRole {
+  id          String        @id @default(uuid()) @db.Uuid
+  eventId     String        @map("event_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  role        EventRoleKind @default(competitor)
+  legacyId    String?       @unique @map("legacy_id")
+  status      RecordStatus  @default(active)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String?       @map("created_by") @db.Uuid
+  updatedById String?       @map("updated_by") @db.Uuid
+
+  event     Event @relation(fields: [eventId], references: [id])
+  user      User  @relation("EventRoleUser", fields: [userId], references: [id])
+  createdBy User? @relation("EventRoleCreatedBy", fields: [createdById], references: [id])
+  updatedBy User? @relation("EventRoleUpdatedBy", fields: [updatedById], references: [id])
+
+  @@unique([eventId, userId])
+  @@map("event_roles")
+}
+
+/// Legacy event_competitors (event <-> team registration snapshot). Kept for data mapping;
+/// new code derives competitors from teams/event_roles.
+model EventCompetitor {
+  id          String       @id @default(uuid()) @db.Uuid
+  eventId     String       @map("event_id") @db.Uuid
+  teamId      String?      @map("team_id") @db.Uuid
+  teamName    String       @default("") @map("team_name")
+  legacyId    String?      @unique @map("legacy_id")
+  status      RecordStatus @default(active)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String?      @map("created_by") @db.Uuid
+  updatedById String?      @map("updated_by") @db.Uuid
+
+  event     Event @relation(fields: [eventId], references: [id])
+  team      Team? @relation(fields: [teamId], references: [id])
+  createdBy User? @relation("EventCompetitorCreatedBy", fields: [createdById], references: [id])
+  updatedBy User? @relation("EventCompetitorUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([eventId])
+  @@map("event_competitors")
+}

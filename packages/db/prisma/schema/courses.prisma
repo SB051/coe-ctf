@@ -1,0 +1,127 @@
+// Learning courses. Content pages are ordered by `position` (legacy `index`); question pages point at a Challenge.
+// EXP = SUM(course_contents.exp) over the user's successful course_transactions; level from LevelConfig.
+
+model CourseType {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @db.VarChar(255)
+  legacyId    String?      @unique @map("legacy_id")
+  status      RecordStatus @default(active)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById String?      @map("created_by") @db.Uuid
+  updatedById String?      @map("updated_by") @db.Uuid
+
+  createdBy User?    @relation("CourseTypeCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?    @relation("CourseTypeUpdatedBy", fields: [updatedById], references: [id])
+  courses   Course[]
+
+  @@map("course_types")
+}
+
+model Course {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String       @db.VarChar(255)
+  description  String       @default("")
+  /// Free text in legacy (e.g. "beginner").
+  level        String       @default("")
+  ownerId      String       @map("owner_id") @db.Uuid
+  typeId       String       @map("type_id") @db.Uuid
+  coverMediaId String?      @map("cover_media_id") @db.Uuid
+  legacyId     String?      @unique @map("legacy_id")
+  status       RecordStatus @default(active)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById  String?      @map("created_by") @db.Uuid
+  updatedById  String?      @map("updated_by") @db.Uuid
+
+  owner        User                @relation("CourseOwner", fields: [ownerId], references: [id])
+  type         CourseType          @relation(fields: [typeId], references: [id])
+  coverMedia   Media?              @relation("CourseCover", fields: [coverMediaId], references: [id])
+  createdBy    User?               @relation("CourseCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?               @relation("CourseUpdatedBy", fields: [updatedById], references: [id])
+  contents     CourseContent[]
+  enrollments  Enrollment[]
+  transactions CourseTransaction[]
+
+  @@index([status])
+  @@map("courses")
+}
+
+model CourseContent {
+  id                  String            @id @default(uuid()) @db.Uuid
+  courseId            String            @map("course_id") @db.Uuid
+  type                CourseContentType
+  /// EXP granted the first time the user completes this page (legacy `exp_`).
+  exp                 Int               @default(0)
+  /// 1-based page order within the course (legacy `index`). Not unique: reorder swaps two rows.
+  position            Int
+  header              String
+  headerDescription   String            @default("") @map("header_description")
+  headerMediaId       String?           @map("header_media_id") @db.Uuid
+  /// Markdown body for section pages.
+  content             String            @default("")
+  questionChallengeId String?           @map("question_challenge_id") @db.Uuid
+  legacyId            String?           @unique @map("legacy_id")
+  status              RecordStatus      @default(active)
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById         String?           @map("created_by") @db.Uuid
+  updatedById         String?           @map("updated_by") @db.Uuid
+
+  course            Course              @relation(fields: [courseId], references: [id])
+  headerMedia       Media?              @relation("CourseContentHeader", fields: [headerMediaId], references: [id])
+  questionChallenge Challenge?          @relation(fields: [questionChallengeId], references: [id])
+  createdBy         User?               @relation("CourseContentCreatedBy", fields: [createdById], references: [id])
+  updatedBy         User?               @relation("CourseContentUpdatedBy", fields: [updatedById], references: [id])
+  transactions      CourseTransaction[]
+
+  @@index([courseId, status, position])
+  @@map("course_contents")
+}
+
+/// Legacy enroll_course + User.enrolled_course (the embedded list is dropped; this table is the truth).
+model Enrollment {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  courseId       String       @map("course_id") @db.Uuid
+  /// Last page position the user reached (legacy `index`).
+  position       Int          @default(1)
+  lastAccessedAt DateTime     @default(now()) @map("last_accessed_at") @db.Timestamptz(3)
+  legacyId       String?      @unique @map("legacy_id")
+  status         RecordStatus @default(active)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+/// Legacy transaction_course: progress ledger. Raw-SQL partial unique index
+///   course_tx_success_uq (content_id, user_id) WHERE result = 'success'
+/// makes "complete page" idempotent so EXP is never double-counted.
+model CourseTransaction {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  type                CourseTransactionType
+  courseId            String                  @map("course_id") @db.Uuid
+  contentId           String                  @map("content_id") @db.Uuid
+  questionChallengeId String?                 @map("question_challenge_id") @db.Uuid
+  userId              String                  @map("user_id") @db.Uuid
+  result              CourseTransactionResult @default(success)
+  /// Submitted answer for question pages.
+  answer              String                  @default("")
+  legacyId            String?                 @unique @map("legacy_id")
+  status              RecordStatus            @default(active)
+  createdAt           DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  course            Course        @relation(fields: [courseId], references: [id])
+  content           CourseContent @relation(fields: [contentId], references: [id])
+  questionChallenge Challenge?    @relation(fields: [questionChallengeId], references: [id])
+  user              User          @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([courseId, userId])
+  @@map("course_transactions")
+}
