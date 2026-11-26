@@ -10,13 +10,28 @@ const google =
         google: {
           clientId: env.GOOGLE_CLIENT_ID,
           clientSecret: env.GOOGLE_CLIENT_SECRET,
+          // name = display name: left empty so a new Google user picks a unique one on /setup.
           mapProfileToUser: (p: { given_name?: string; family_name?: string }) => ({
+            name: "",
             firstName: p.given_name ?? "",
             lastName: p.family_name ?? "",
           }),
         },
       }
     : {};
+
+/** Unverified Google emails are refused for sign-up, linking and sign-in (legacy SEC-6). */
+export function googleEmailRule(providerId: string | undefined, emailVerified: unknown) {
+  if (providerId === "google" && emailVerified !== true)
+    return { error: "GOOGLE_EMAIL_NOT_VERIFIED", errorDescription: "Google email is not verified" };
+}
+
+/** Display names are unique (case-insensitive) from sign-up on. Empty = chosen later on /setup. */
+async function displayNameRule(action: string, name: unknown) {
+  if (action !== "create-user" || typeof name !== "string" || !name.trim()) return;
+  const taken = await prisma.user.findFirst({ where: { name: { equals: name.trim(), mode: "insensitive" } }, select: { id: true } });
+  if (taken) return { error: "DISPLAY_NAME_TAKEN", errorDescription: "Display name is taken" };
+}
 
 export const auth = betterAuth({
   appName: "CoE CTF",
@@ -38,7 +53,15 @@ export const auth = betterAuth({
     },
   },
   socialProviders: google,
+  account: {
+    // Google links to an existing account with the same email only when Google asserts
+    // email_verified (google is NOT a trusted provider). Local emails are never verified (no mail).
+    accountLinking: { requireLocalEmailVerified: false },
+  },
+  // Profile edits go through /api/profile (display-name uniqueness, phone rules); block the bypass.
+  disabledPaths: ["/update-user"],
   user: {
+    validateUserInfo: ({ user, source }) => googleEmailRule(source.oauth?.providerId, user.emailVerified) ?? displayNameRule(source.action, user.name),
     additionalFields: {
       firstName: { type: "string", required: false, defaultValue: "" },
       lastName: { type: "string", required: false, defaultValue: "" },

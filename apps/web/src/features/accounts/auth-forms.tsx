@@ -1,5 +1,4 @@
 "use client";
-// Owned by the foundation for now; the accounts slice takes this folder over.
 import { GoogleLogo } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,22 +7,9 @@ import { Button } from "@/components/ui/button";
 import { FormField, Input } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/redirect";
+import { authMessage, validateRegister } from "./messages";
 
-const authErrors: Record<string, string> = {
-  INVALID_USERNAME_OR_PASSWORD: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
-  INVALID_EMAIL_OR_PASSWORD: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
-  USERNAME_IS_ALREADY_TAKEN: "ชื่อผู้ใช้นี้มีคนใช้แล้ว เลือกชื่ออื่น",
-  USER_ALREADY_EXISTS: "อีเมลนี้สมัครไว้แล้ว เข้าสู่ระบบแทน",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "อีเมลนี้สมัครไว้แล้ว เข้าสู่ระบบแทน",
-  PASSWORD_TOO_SHORT: "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร",
-  INVALID_EMAIL: "รูปแบบอีเมลไม่ถูกต้อง",
-  // session.create.before hook returned false: suspended / unregistered account
-  FAILED_TO_CREATE_SESSION: "บัญชีนี้ถูกระงับ ติดต่อผู้ดูแลระบบ",
-};
-const authMessage = (e: { code?: string; message?: string } | null) =>
-  (e?.code && authErrors[e.code]) || "เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง";
-
-function FormError({ message }: { message: string | null }) {
+export function FormError({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return (
     <p role="alert" className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-sm text-fault">
@@ -32,9 +18,41 @@ function FormError({ message }: { message: string | null }) {
   );
 }
 
-export function LoginForm({ next, googleEnabled }: { next?: string; googleEnabled: boolean }) {
+function GoogleButton({ next }: { next?: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      variant="secondary"
+      loading={busy}
+      onClick={() => {
+        setBusy(true);
+        void authClient.signIn.social({
+          provider: "google",
+          callbackURL: safeNext(next, "/home"),
+          newUserCallbackURL: "/setup", // new Google users pick a display name first
+          errorCallbackURL: "/login",
+        });
+      }}
+    >
+      <GoogleLogo size={18} weight="bold" />
+      เข้าสู่ระบบด้วย Google
+    </Button>
+  );
+}
+
+function OrDivider() {
+  return (
+    <div className="flex items-center gap-3 text-xs text-ink-2" aria-hidden>
+      <span className="h-px flex-1 bg-line" />
+      หรือ
+      <span className="h-px flex-1 bg-line" />
+    </div>
+  );
+}
+
+export function LoginForm({ next, googleEnabled, initialError }: { next?: string; googleEnabled: boolean; initialError?: string }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ? authMessage(initialError) : null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -42,6 +60,7 @@ export function LoginForm({ next, googleEnabled }: { next?: string; googleEnable
     const f = new FormData(e.currentTarget);
     const id = String(f.get("identifier")).trim();
     const password = String(f.get("password"));
+    if (!id || !password) return setError("กรอกชื่อผู้ใช้และรหัสผ่าน");
     setBusy(true);
     setError(null);
     // Legacy users log in by username; email also works.
@@ -50,34 +69,33 @@ export function LoginForm({ next, googleEnabled }: { next?: string; googleEnable
       : await authClient.signIn.username({ username: id, password });
     if (res.error) {
       setBusy(false);
-      return setError(authMessage(res.error));
+      return setError(authMessage(res.error.code));
     }
+    const u = res.data?.user as { roles?: string[]; name?: string } | undefined;
     // refresh() so server layouts re-read the new session cookie.
-    const roles = (res.data?.user as { roles?: string[] } | undefined)?.roles ?? [];
-    router.replace(safeNext(next, roles.includes("admin") ? "/admin" : "/home"));
+    router.replace(!u?.name ? "/setup" : safeNext(next, u.roles?.includes("admin") ? "/admin" : "/home"));
     router.refresh();
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-      <FormError message={error} />
-      <FormField label="ชื่อผู้ใช้หรืออีเมล" required>
-        <Input name="identifier" autoComplete="username" autoFocus />
-      </FormField>
-      <FormField label="รหัสผ่าน" required>
-        <Input name="password" type="password" autoComplete="current-password" />
-      </FormField>
-      <Button type="submit" loading={busy} className="mt-2">
-        เข้าสู่ระบบ
-      </Button>
-      {googleEnabled && (
-        <Button
-          variant="secondary"
-          onClick={() => authClient.signIn.social({ provider: "google", callbackURL: safeNext(next, "/home") })}
-        >
-          <GoogleLogo size={18} weight="bold" />
-          เข้าสู่ระบบด้วย Google
+    <div className="flex flex-col gap-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <FormError message={error} />
+        <FormField label="ชื่อผู้ใช้หรืออีเมล" required>
+          <Input name="identifier" autoComplete="username" autoCapitalize="none" autoFocus />
+        </FormField>
+        <FormField label="รหัสผ่าน" required>
+          <Input name="password" type="password" autoComplete="current-password" />
+        </FormField>
+        <Button type="submit" loading={busy} className="mt-2">
+          เข้าสู่ระบบ
         </Button>
+      </form>
+      {googleEnabled && (
+        <>
+          <OrDivider />
+          <GoogleButton next={next} />
+        </>
       )}
       <p className="text-sm text-ink-2">
         ยังไม่มีบัญชี?{" "}
@@ -85,24 +103,13 @@ export function LoginForm({ next, googleEnabled }: { next?: string; googleEnable
           สมัครสมาชิก
         </Link>
       </p>
-    </form>
+    </div>
   );
 }
 
-type Errors = Partial<Record<"firstName" | "lastName" | "username" | "email" | "password" | "confirm", string>>;
+type Errors = ReturnType<typeof validateRegister>;
 
-export function validateRegister(v: Record<string, string>): Errors {
-  const e: Errors = {};
-  if (!v.firstName) e.firstName = "กรอกชื่อ";
-  if (!v.lastName) e.lastName = "กรอกนามสกุล";
-  if (!/^[a-zA-Z0-9_.]{3,30}$/.test(v.username ?? "")) e.username = "ใช้ a-z, 0-9, _ หรือ . ยาว 3 ถึง 30 ตัว";
-  if (!/^\S+@\S+\.\S+$/.test(v.email ?? "")) e.email = "รูปแบบอีเมลไม่ถูกต้อง";
-  if ((v.password ?? "").length < 8) e.password = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
-  if (v.confirm !== v.password) e.confirm = "รหัสผ่านทั้งสองช่องไม่ตรงกัน";
-  return e;
-}
-
-export function RegisterForm() {
+export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);
@@ -110,7 +117,9 @@ export function RegisterForm() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const v = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, x]) => [k, String(x).trim()]));
+    const raw = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, x]) => [k, String(x)]));
+    // trim everything except passwords
+    const v = Object.fromEntries(Object.entries(raw).map(([k, x]) => [k, k === "password" || k === "confirm" ? x : x.trim()]));
     const found = validateRegister(v);
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -120,50 +129,66 @@ export function RegisterForm() {
       email: v.email!,
       password: v.password!,
       username: v.username!,
-      name: `${v.firstName} ${v.lastName}`,
+      name: v.name!,
       firstName: v.firstName,
       lastName: v.lastName,
     } as Parameters<typeof authClient.signUp.email>[0]);
     if (res.error) {
       setBusy(false);
-      return setError(authMessage(res.error));
+      const code = res.error.code?.toUpperCase();
+      // put duplicate errors next to their field
+      if (code === "USERNAME_IS_ALREADY_TAKEN") return setErrors({ username: authMessage(code) });
+      if (code === "DISPLAY_NAME_TAKEN") return setErrors({ name: authMessage(code) });
+      if (code?.startsWith("USER_ALREADY_EXISTS")) return setErrors({ email: authMessage(code) });
+      return setError(authMessage(code, "สมัครสมาชิกไม่สำเร็จ ลองใหม่อีกครั้ง"));
     }
     router.replace("/home");
     router.refresh();
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-      <FormError message={error} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="ชื่อ" error={errors.firstName} required>
-          <Input name="firstName" autoComplete="given-name" />
+    <div className="flex flex-col gap-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <FormError message={error} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="ชื่อ" error={errors.firstName} required>
+            <Input name="firstName" autoComplete="given-name" maxLength={128} />
+          </FormField>
+          <FormField label="นามสกุล" error={errors.lastName} required>
+            <Input name="lastName" autoComplete="family-name" maxLength={128} />
+          </FormField>
+        </div>
+        <FormField label="ชื่อที่แสดง" hint="ชื่อแฮกเกอร์ของคุณ แสดงบนตารางคะแนน ห้ามซ้ำกับคนอื่น" error={errors.name} required>
+          <Input name="name" autoComplete="nickname" maxLength={255} />
         </FormField>
-        <FormField label="นามสกุล" error={errors.lastName} required>
-          <Input name="lastName" autoComplete="family-name" />
+        <FormField label="ชื่อผู้ใช้" hint="ใช้ตอนเข้าสู่ระบบ a-z, 0-9, _ หรือ . ยาว 3 ถึง 30 ตัว" error={errors.username} required>
+          <Input name="username" autoComplete="username" autoCapitalize="none" maxLength={30} />
         </FormField>
-      </div>
-      <FormField label="ชื่อผู้ใช้" hint="ใช้ตอนเข้าสู่ระบบ และแสดงบนตารางคะแนน" error={errors.username} required>
-        <Input name="username" autoComplete="username" />
-      </FormField>
-      <FormField label="อีเมล" error={errors.email} required>
-        <Input name="email" type="email" autoComplete="email" />
-      </FormField>
-      <FormField label="รหัสผ่าน" hint="อย่างน้อย 8 ตัวอักษร" error={errors.password} required>
-        <Input name="password" type="password" autoComplete="new-password" />
-      </FormField>
-      <FormField label="ยืนยันรหัสผ่าน" error={errors.confirm} required>
-        <Input name="confirm" type="password" autoComplete="new-password" />
-      </FormField>
-      <Button type="submit" loading={busy} className="mt-2">
-        สมัครสมาชิก
-      </Button>
+        <FormField label="อีเมล" error={errors.email} required>
+          <Input name="email" type="email" autoComplete="email" maxLength={128} />
+        </FormField>
+        <FormField label="รหัสผ่าน" hint="อย่างน้อย 8 ตัวอักษร" error={errors.password} required>
+          <Input name="password" type="password" autoComplete="new-password" maxLength={128} />
+        </FormField>
+        <FormField label="ยืนยันรหัสผ่าน" error={errors.confirm} required>
+          <Input name="confirm" type="password" autoComplete="new-password" maxLength={128} />
+        </FormField>
+        <Button type="submit" loading={busy} className="mt-2">
+          สมัครสมาชิก
+        </Button>
+      </form>
+      {googleEnabled && (
+        <>
+          <OrDivider />
+          <GoogleButton />
+        </>
+      )}
       <p className="text-sm text-ink-2">
         มีบัญชีแล้ว?{" "}
         <Link href="/login" className="font-medium text-ink underline underline-offset-4">
           เข้าสู่ระบบ
         </Link>
       </p>
-    </form>
+    </div>
   );
 }
