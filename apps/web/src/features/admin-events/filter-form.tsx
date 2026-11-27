@@ -1,11 +1,9 @@
-"use client";
 import { Button, FormField, Input, Select } from "@/components/ui";
 
 type Field = { name: string; label: string; defaultValue?: string; options?: Array<[value: string, label: string]> };
 
 /**
- * GET filter form (state stays in the URL, works without JS). Client component because FormField
- * clones its child, which fails when a server page passes client controls across the boundary.
+ * GET filter form (state stays in the URL, works without JS).
  */
 export function FilterForm({ fields, submitLabel = "ค้นหา", className }: { fields: Field[]; submitLabel?: string; className: string }) {
   return (

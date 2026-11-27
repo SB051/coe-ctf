@@ -5,6 +5,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { FormField, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 import { FormError } from "./auth-forms";
 import { Avatar } from "./avatar";
 import type { OrganizationOption, Profile } from "./data";
@@ -190,7 +191,7 @@ export function OrganizationForm({ profile, orgs }: { profile: Profile; orgs: Or
   );
 }
 
-export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
+export function PasswordForm({ hasPassword, forced = false }: { hasPassword: boolean; forced?: boolean }) {
   const s = useSubmit({ toast: hasPassword ? "เปลี่ยนรหัสผ่านแล้ว" : "ตั้งรหัสผ่านแล้ว", to: "/profile" });
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -226,10 +227,30 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         <Button type="submit" loading={s.busy}>
           {hasPassword ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}
         </Button>
-        <ButtonLink href="/profile" variant="ghost">
-          ยกเลิก
-        </ButtonLink>
+        {!forced && (
+          <ButtonLink href="/profile" variant="ghost">
+            ยกเลิก
+          </ButtonLink>
+        )}
       </div>
     </form>
+  );
+}
+
+/** Explicit Google linking for a signed-in user (sign-in with Google never links by itself). */
+export function LinkGoogleButton() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      loading={busy}
+      onClick={() => {
+        setBusy(true);
+        void authClient.linkSocial({ provider: "google", callbackURL: "/profile", errorCallbackURL: "/profile" });
+      }}
+    >
+      เชื่อมบัญชี Google
+    </Button>
   );
 }

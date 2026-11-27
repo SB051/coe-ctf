@@ -13,7 +13,8 @@ const nav = [
   { href: "/home", label: "หน้าหลัก" },
   { href: "/events", label: "การแข่งขัน" },
   { href: "/courses", label: "คอร์สเรียน" },
-  { href: "/leaderboard", label: "อันดับ" },
+  // No course leaderboard page exists yet; the slot links the public event scoreboards instead.
+  { href: "/scoreboard", label: "ตารางคะแนน" },
 ];
 
 export function PlayerShell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
@@ -23,7 +24,8 @@ export function PlayerShell({ user, children }: { user: SessionUser; children: R
   const open = openOn === pathname;
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-  const links = nav.map((n) => (
+  const items = user.isContributor ? [...nav, { href: "/manage/events", label: "การแข่งขันที่ร่วมจัด" }] : nav;
+  const links = items.map((n) => (
     <Link
       key={n.href}
       href={n.href}

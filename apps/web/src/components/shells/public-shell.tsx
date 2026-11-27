@@ -6,6 +6,7 @@ import { Wordmark } from "./wordmark";
 const links = [
   { href: "/events", label: "การแข่งขัน" },
   { href: "/courses", label: "คอร์สเรียน" },
+  { href: "/scoreboard", label: "ตารางคะแนน" },
 ];
 
 export function PublicShell({ user, children }: { user: SessionUser | null; children: React.ReactNode }) {

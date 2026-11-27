@@ -9,5 +9,16 @@ export const systemRoutes = new Elysia({ name: "feature:system" })
     await prisma.$queryRaw`SELECT 1`;
     return { ok: true };
   })
-  .get("/me", ({ user }) => user, { auth: true })
+  .get(
+    "/me",
+    async ({ user }) => {
+      const [u, contributor] = await Promise.all([
+        prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { mustChangePassword: true } }),
+        prisma.eventRole.findFirst({ where: { userId: user.id, role: "contributor", status: "active" }, select: { id: true } }),
+      ]);
+      // Layouts use these: forced password change redirect, contributor nav link.
+      return { ...user, mustChangePassword: u.mustChangePassword, isContributor: !!contributor };
+    },
+    { auth: true },
+  )
   .get("/admin/ping", ({ user }) => ({ ok: true, by: user.username }), { role: ["admin"] });

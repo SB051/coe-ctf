@@ -3,8 +3,12 @@ import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { env } from "@/env";
+import { FormError } from "@/features/accounts/auth-forms";
 import { Avatar } from "@/features/accounts/avatar";
 import { loadProfile } from "@/features/accounts/data";
+import { authMessage } from "@/features/accounts/messages";
+import { LinkGoogleButton } from "@/features/accounts/profile-forms";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "โปรไฟล์" };
@@ -18,13 +22,15 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const p = await loadProfile();
   if (!p.name) redirect("/setup");
   const org = p.organization;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
+      {error && <FormError message={authMessage(error, "เชื่อมบัญชี Google ไม่สำเร็จ ลองใหม่อีกครั้ง")} />}
       <div className="flex flex-wrap items-center gap-4">
         <Avatar url={p.avatarUrl} name={p.name} size={88} />
         <div className="min-w-0 flex-1">
@@ -78,6 +84,7 @@ export default async function ProfilePage() {
               {p.hasPassword && <Badge>รหัสผ่าน</Badge>}
               {p.providers.includes("google") && <Badge tone="ch4">Google</Badge>}
               {!p.hasPassword && !p.providers.length && "-"}
+              {env.GOOGLE_ENABLED && !p.providers.includes("google") && <LinkGoogleButton />}
             </span>
           </Row>
           <Row label="เข้าสู่ระบบล่าสุด">{p.lastLoginAt ? formatDateTime(p.lastLoginAt) : "-"}</Row>

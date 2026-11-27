@@ -1,5 +1,3 @@
-"use client";
-// Client component: FormField clones its child, which needs a real element (not an RSC reference).
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FormField, Input, Select } from "@/components/ui/field";
 

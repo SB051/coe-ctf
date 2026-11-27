@@ -4,71 +4,70 @@ import {
   TextT, TextUnderline,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import ImageExtension from "@tiptap/extension-image";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { useRef, useState } from "react";
 import { useToast } from "@/components/ui";
+import { richContentClass } from "@/features/learn/rich-content";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { errorMessage, imageProblem } from "./logic";
 
-// shortcut: contentEditable + execCommand stand-in, waiting on FOUNDATION REQUEST (Tiptap deps in
-// apps/web/package.json). Swap the internals for Tiptap's EditorContent and keep these props; the API
-// sanitizes whatever HTML arrives, so the stand-in cannot store unsafe markup.
+// Tiptap (HTML output). The API sanitizes whatever HTML arrives (apps/api/src/lib/sanitize-html.ts),
+// so the editor is a convenience, not a security boundary.
 
-/** Shared look for edited and rendered course HTML (headings, lists, code, images). */
-export const richTextClass =
-  "max-w-prose leading-relaxed [&_h1]:font-display [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:font-display [&_h2]:text-xl " +
-  "[&_h2]:font-semibold [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-semibold [&_:is(h1,h2,h3,p,ul,ol,pre,blockquote)]:my-2 " +
-  "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-ch4 [&_a]:underline " +
-  "[&_pre]:overflow-x-auto [&_pre]:rounded-control [&_pre]:bg-paper [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-sm " +
-  "[&_code]:font-mono [&_blockquote]:border-l-4 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-ink-2 " +
-  "[&_img]:my-2 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-control";
-
-type Tool = { label: string; icon: Icon; cmd: string; arg?: string };
+type Tool = { label: string; icon: Icon; run: (e: Editor) => void; active?: (e: Editor) => boolean };
 
 const tools: Tool[] = [
-  { label: "ย่อหน้าปกติ", icon: TextT, cmd: "formatBlock", arg: "p" },
-  { label: "หัวข้อใหญ่", icon: TextHOne, cmd: "formatBlock", arg: "h2" },
-  { label: "หัวข้อย่อย", icon: TextHTwo, cmd: "formatBlock", arg: "h3" },
-  { label: "ตัวหนา", icon: TextB, cmd: "bold" },
-  { label: "ตัวเอียง", icon: TextItalic, cmd: "italic" },
-  { label: "ขีดเส้นใต้", icon: TextUnderline, cmd: "underline" },
-  { label: "ขีดฆ่า", icon: TextStrikethrough, cmd: "strikeThrough" },
-  { label: "รายการแบบจุด", icon: ListBullets, cmd: "insertUnorderedList" },
-  { label: "รายการแบบตัวเลข", icon: ListNumbers, cmd: "insertOrderedList" },
-  { label: "บล็อกโค้ด", icon: Code, cmd: "formatBlock", arg: "pre" },
-  { label: "ข้อความอ้างอิง", icon: Quotes, cmd: "formatBlock", arg: "blockquote" },
-  { label: "ใส่ลิงก์", icon: LinkSimple, cmd: "link" },
-  { label: "แทรกรูปภาพ", icon: ImageSquare, cmd: "image" },
+  { label: "ย่อหน้าปกติ", icon: TextT, run: (e) => e.chain().focus().setParagraph().run(), active: (e) => e.isActive("paragraph") },
+  { label: "หัวข้อใหญ่", icon: TextHOne, run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run(), active: (e) => e.isActive("heading", { level: 2 }) },
+  { label: "หัวข้อย่อย", icon: TextHTwo, run: (e) => e.chain().focus().toggleHeading({ level: 3 }).run(), active: (e) => e.isActive("heading", { level: 3 }) },
+  { label: "ตัวหนา", icon: TextB, run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive("bold") },
+  { label: "ตัวเอียง", icon: TextItalic, run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive("italic") },
+  { label: "ขีดเส้นใต้", icon: TextUnderline, run: (e) => e.chain().focus().toggleUnderline().run(), active: (e) => e.isActive("underline") },
+  { label: "ขีดฆ่า", icon: TextStrikethrough, run: (e) => e.chain().focus().toggleStrike().run(), active: (e) => e.isActive("strike") },
+  { label: "รายการแบบจุด", icon: ListBullets, run: (e) => e.chain().focus().toggleBulletList().run(), active: (e) => e.isActive("bulletList") },
+  { label: "รายการแบบตัวเลข", icon: ListNumbers, run: (e) => e.chain().focus().toggleOrderedList().run(), active: (e) => e.isActive("orderedList") },
+  { label: "บล็อกโค้ด", icon: Code, run: (e) => e.chain().focus().toggleCodeBlock().run(), active: (e) => e.isActive("codeBlock") },
+  { label: "ข้อความอ้างอิง", icon: Quotes, run: (e) => e.chain().focus().toggleBlockquote().run(), active: (e) => e.isActive("blockquote") },
 ];
+
+const SAFE_HREF = /^(https?:\/\/|mailto:|\/)/i;
 
 export function RichTextEditor({ courseId, defaultValue, onChange, id }: {
   courseId: string; defaultValue: string; onChange: (html: string) => void; id?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const toast = useToast();
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: false, autolink: true, protocols: ["mailto"] } }),
+      ImageExtension,
+    ],
+    content: defaultValue,
+    immediatelyRender: false, // SSR: render after hydration
+    shouldRerenderOnTransaction: true, // toolbar pressed states follow the selection
+    editorProps: {
+      attributes: {
+        ...(id ? { id } : {}),
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": "เนื้อหา",
+        // Same typography as the learner view, so the editor previews what learners see.
+        class: cn("min-h-60 px-3 py-2 outline-none", richContentClass, "max-w-none"),
+      },
+    },
+    onUpdate: ({ editor: e }) => onChange(e.isEmpty ? "" : e.getHTML()),
+  });
 
-  useEffect(() => {
-    if (ref.current) ref.current.innerHTML = defaultValue;
-    // Uncontrolled after mount: resetting innerHTML on every keystroke would lose the caret.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const emit = () => onChange(ref.current?.innerHTML ?? "");
-  const exec = (cmd: string, arg?: string) => {
-    ref.current?.focus();
-    document.execCommand(cmd, false, arg);
-    emit();
-  };
-
-  function run(t: Tool) {
-    if (t.cmd === "link") {
-      const href = window.prompt("ใส่ URL ของลิงก์ (https://...)");
-      if (href && /^(https?:\/\/|mailto:|\/)/i.test(href.trim())) exec("createLink", href.trim());
-      else if (href) toast("ลิงก์ต้องขึ้นต้นด้วย https:// http:// mailto: หรือ /", "fault");
-    } else if (t.cmd === "image") fileRef.current?.click();
-    else exec(t.cmd, t.arg);
+  function link(e: Editor) {
+    const href = window.prompt("ใส่ URL ของลิงก์ (https://...) เว้นว่างเพื่อเอาลิงก์ออก", e.getAttributes("link").href ?? "");
+    if (href === null) return;
+    if (!href.trim()) return void e.chain().focus().extendMarkRange("link").unsetLink().run();
+    if (!SAFE_HREF.test(href.trim())) return toast("ลิงก์ต้องขึ้นต้นด้วย https:// http:// mailto: หรือ /", "fault");
+    e.chain().focus().extendMarkRange("link").setLink({ href: href.trim() }).run();
   }
 
   async function upload(file: File) {
@@ -78,41 +77,33 @@ export function RichTextEditor({ courseId, defaultValue, onChange, id }: {
     const { data, error } = await api.admin.courses({ id: courseId }).images.post({ file });
     setUploading(false);
     if (error || !data) return toast(errorMessage(error, "อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง"), "fault");
-    exec("insertImage", data.url);
+    editor?.chain().focus().setImage({ src: data.url }).run();
   }
+
+  const button = (label: string, Glyph: Icon, onClick: () => void, pressed?: boolean) => (
+    <button
+      key={label}
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={!editor || uploading}
+      onClick={onClick}
+      className="grid size-10 place-items-center rounded-control text-ink-2 hover:bg-ink/6 hover:text-ink disabled:opacity-50 aria-pressed:bg-ink/8 aria-pressed:text-ink"
+    >
+      <Glyph size={18} />
+    </button>
+  );
 
   return (
     <div className="rounded-control border border-line-strong bg-surface focus-within:border-ink">
       <div role="toolbar" aria-label="เครื่องมือจัดรูปแบบ" className="flex flex-wrap gap-0.5 border-b border-line p-1">
-        {tools.map((t) => (
-          <button
-            key={t.label}
-            type="button"
-            title={t.label}
-            aria-label={t.label}
-            disabled={uploading}
-            // keep the selection inside the editor while clicking the toolbar
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => run(t)}
-            className="grid size-10 place-items-center rounded-control text-ink-2 hover:bg-ink/6 hover:text-ink disabled:opacity-50"
-          >
-            <t.icon size={18} />
-          </button>
-        ))}
+        {tools.map((t) => button(t.label, t.icon, () => editor && t.run(editor), editor ? (t.active?.(editor) ?? false) : false))}
+        {button("ใส่ลิงก์", LinkSimple, () => editor && link(editor), editor?.isActive("link") ?? false)}
+        {button("แทรกรูปภาพ", ImageSquare, () => fileRef.current?.click())}
         {uploading && <span className="self-center px-2 text-xs text-ink-2">กำลังอัปโหลดรูป...</span>}
       </div>
-      <div
-        ref={ref}
-        id={id}
-        role="textbox"
-        aria-multiline="true"
-        aria-label="เนื้อหา"
-        contentEditable
-        suppressContentEditableWarning
-        onInput={emit}
-        onBlur={emit}
-        className={cn("min-h-60 px-3 py-2 outline-none", richTextClass, "max-w-none")}
-      />
+      <EditorContent editor={editor} />
       <input
         ref={fileRef}
         type="file"

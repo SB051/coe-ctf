@@ -18,7 +18,13 @@ const authErrors: Record<string, string> = {
   UNABLE_TO_CREATE_SESSION: "บัญชีถูกระงับ กรุณาติดต่อผู้ดูแลระบบ",
   // Google callback
   GOOGLE_EMAIL_NOT_VERIFIED: "อีเมล Google นี้ยังไม่ได้ยืนยัน ยืนยันอีเมลกับ Google ก่อน หรือสมัครด้วยชื่อผู้ใช้และรหัสผ่าน",
-  ACCOUNT_NOT_LINKED: "อีเมลนี้มีบัญชีอยู่แล้ว แต่ Google ยังไม่ยืนยันอีเมลนี้ จึงเชื่อมบัญชีไม่ได้ เข้าสู่ระบบด้วยรหัสผ่านแทน",
+  // Google never links itself to an existing account (owner decision): password first, then link from the profile.
+  ACCOUNT_NOT_LINKED: "อีเมลนี้มีบัญชีอยู่แล้ว เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านก่อน แล้วเชื่อม Google ที่หน้าโปรไฟล์",
+  // Linking Google from the profile
+  UNABLE_TO_LINK_ACCOUNT: "เชื่อมบัญชี Google ไม่สำเร็จ ตรวจสอบว่าอีเมล Google ยืนยันแล้ว แล้วลองใหม่",
+  "EMAIL_DOESN'T_MATCH": "อีเมลของบัญชี Google ต้องตรงกับอีเมลของบัญชีนี้",
+  EMAIL_DOES_NOT_MATCH: "อีเมลของบัญชี Google ต้องตรงกับอีเมลของบัญชีนี้",
+  ACCOUNT_ALREADY_LINKED_TO_DIFFERENT_USER: "บัญชี Google นี้เชื่อมกับผู้ใช้อื่นอยู่แล้ว",
   ACCESS_DENIED: "ยกเลิกการเข้าสู่ระบบด้วย Google แล้ว",
 };
 

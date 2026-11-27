@@ -1,5 +1,3 @@
-"use client";
-// Client component because ui/FormField clones its child (Children.only fails on server-rendered children).
 import { Button, ButtonLink, FormField, Input, Select } from "@/components/ui";
 import { roleLabel, roles, statusLabel, statuses, type toQuery } from "./logic";
 

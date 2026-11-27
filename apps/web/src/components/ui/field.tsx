@@ -1,5 +1,5 @@
 "use client";
-import { Children, cloneElement, isValidElement, useId } from "react";
+import { createContext, useContext, useId } from "react";
 import { cn } from "@/lib/cn";
 
 const control =
@@ -7,18 +7,28 @@ const control =
   "transition-colors duration-[120ms] hover:border-ink-2 focus-visible:border-ink " +
   "aria-[invalid=true]:border-fault aria-[invalid=true]:bg-fault/4 disabled:opacity-60";
 
+/**
+ * FormField hands id / required / aria-* to its control through context instead of cloning the
+ * child, so it also works when a server component passes the control (RSC children are opaque).
+ */
+type FieldProps = { id: string; required?: boolean; "aria-invalid"?: true; "aria-describedby"?: string };
+const FieldContext = createContext<FieldProps | null>(null);
+/** Field props first, the control's own props win (e.g. an explicit `required={false}`). */
+const useFieldProps = () => useContext(FieldContext) ?? {};
+
 export function Input({ className, ...rest }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(control, "h-11 sm:h-10", className)} {...rest} />;
+  return <input className={cn(control, "h-11 sm:h-10", className)} {...useFieldProps()} {...rest} />;
 }
 
 export function Textarea({ className, rows = 4, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={rows} className={cn(control, "py-2 leading-relaxed", className)} {...rest} />;
+  return <textarea rows={rows} className={cn(control, "py-2 leading-relaxed", className)} {...useFieldProps()} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const field = useFieldProps();
   return (
     <div className="relative">
-      <select className={cn(control, "h-11 appearance-none pr-9 sm:h-10", className)} {...rest}>
+      <select className={cn(control, "h-11 appearance-none pr-9 sm:h-10", className)} {...field} {...rest}>
         {children}
       </select>
       <svg aria-hidden viewBox="0 0 12 8" className="pointer-events-none absolute top-1/2 right-3 h-2 w-3 -translate-y-1/2 text-ink-2">
@@ -34,28 +44,30 @@ type FormFieldProps = {
   error?: string;
   required?: boolean;
   className?: string;
-  /** Exactly one control (Input/Select/Textarea). id, aria-describedby and aria-invalid are injected. */
-  children: React.ReactElement<Record<string, unknown>>;
+  /** Set when the control is not Input/Select/Textarea: put the same id on that control yourself. */
+  id?: string;
+  /** One control (Input/Select/Textarea): id, required, aria-describedby and aria-invalid reach it via context. */
+  children: React.ReactNode;
 };
 
-export function FormField({ label, hint, error, required, className, children }: FormFieldProps) {
+export function FormField({ label, hint, error, required, className, id: ownId, children }: FormFieldProps) {
   const auto = useId();
-  const child = Children.only(children);
-  const id = (isValidElement(child) && (child.props.id as string)) || auto;
+  const id = ownId ?? auto;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
+  const field: FieldProps = {
+    id,
+    required,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": [hintId, errorId].filter(Boolean).join(" ") || undefined,
+  };
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
         {required && <span className="text-fault"> *</span>}
       </label>
-      {cloneElement(child, {
-        id,
-        required,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": [hintId, errorId].filter(Boolean).join(" ") || undefined,
-      })}
+      <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
       {hint && !error && (
         <p id={hintId} className="text-xs text-ink-2">
           {hint}
