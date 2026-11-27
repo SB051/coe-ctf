@@ -84,12 +84,21 @@ minimal login/register; the accounts slice owns it from now on.
   `notFound("โจทย์")`, `forbidden()`, `conflict("CODE", "...")` from `apps/api/src/lib/errors.ts`.
   Body is always `{ error: { code, message, details? } }`. `code` is stable SCREAMING_SNAKE for
   the UI to branch on; `message` is user-facing Thai (see section 6).
+- **Path/query numbers**: do not use `t.Integer` / `t.Numeric` for path params. Elysia 1.4.32
+  coerces them fine under `app.handle` (tests) but fails under the real `Bun.serve` server
+  (`TypeError: Attempting to change configurable attribute of unconfigurable property` in
+  `prepareDefaultInput`, 400/500), so tests will not catch it. Use
+  `t.String({ pattern: "^[1-9][0-9]{0,3}$" })` and `Number()` in the handler. Recheck when upgrading Elysia.
 - **Auth**: `{ auth: true }` = any signed-in user (legacy `@login_required`);
   `{ role: ["admin"] }` = global role (legacy `@acl.roles_required("admin")`). Both inject `user`
   (`{ id, name, email, username, roles }`). Role names: `admin`, `staff`, `user` (legacy values;
   `staff` comes from PSU OAuth and currently grants nothing extra). Per-event roles
   (`EventRole`: competitor / contributor) and "admin bypasses the event window" rules are checked
-  inside your service.
+  inside your service. A contributor of an event never competes in it (join, team create/join
+  return `CONTRIBUTOR_CANNOT_COMPETE`, `contributorCannotCompete()` in `lib/errors.ts`). Users whose
+  status is not `active` are rejected by the auth macro on every request, not only at sign-in.
+- **Shared helpers**: flag/answer checks go through `lib/answers.ts` (trims the submission, constant
+  time); course HTML goes through `lib/sanitize-html.ts` (sanitize-html allowlist) on save and on render.
 - **Files**: never store blobs. `storageKey(area, ownerId, filename)` -> `storage.put(key, file, type)`
   -> save the key in a `*_key` column. Serve with `storage.signedUrl(key, { downloadName })`
   (5 min). Upload bodies use `t.File()`.
@@ -103,6 +112,8 @@ minimal login/register; the accounts slice owns it from now on.
 - **Soft delete**: content tables have `status` (`active` | `deleted`). Never `DELETE`; call
   `softDelete(prisma.x, id, user.id)` and filter reads with `where: { ...active }`. Real deletes only:
   `team_members` (leaving a team), auth tables, and the admin score-transaction correction.
+- **Ledger corrections**: the admin ledger DELETE also inserts a `score_transaction_corrections`
+  row (who, when, reason, full snapshot) in the same transaction.
 - **Audit**: set `createdById` + `updatedById` on create and `updatedById` on update (the user from
   the macro). `createdAt`/`updatedAt` are automatic.
 - **Ledger**: `score_transactions` is append-only. Scoreboard = `SUM(score)` grouped by `team_id`
@@ -118,15 +129,18 @@ minimal login/register; the accounts slice owns it from now on.
 
 ### Raw SQL the schema cannot express
 
-These live only in `packages/db/prisma/migrations/*_init/migration.sql` (bottom section):
+These live only in the RAW SQL sections at the bottom of `packages/db/prisma/migrations/*_init/migration.sql`
+and `*_integration/migration.sql`:
 CHECK constraints on `event_challenges` scores (`first_blood_score >= 0`, `success_score >= 0`,
-`hint_score <= 0`, `fail_score <= 0`), the type/status CHECK on `score_transactions`, and the
+`hint_score <= 0`, `fail_score <= 0`), the type/status CHECK on `score_transactions`, the
 partial unique indexes `score_tx_first_blood_uq`, `score_tx_{team,user}_{solve,hint}_uq`,
-`course_tx_success_uq`.
+`course_tx_success_uq`, the expression indexes `users_display_name_lower_uq` (non-empty display
+names, case-insensitive) and `course_types_name_lower_uq`, and the deferrable EXCLUDE constraint
+`course_contents_position_uq` (one active content per position per course).
 
 Every new migration (foundation-only) is created with `prisma migrate dev --create-only`, then
-reviewed: if it contains `DROP INDEX "score_tx_..."`, `DROP INDEX "course_tx_..."` or drops one of
-those constraints, delete those lines before applying. (Verified with Prisma 7.10.1: a no-op
+reviewed: if it contains `DROP INDEX "score_tx_..."`, `DROP INDEX "course_tx_..."`, `DROP INDEX "users_display_name_lower_uq"`,
+`DROP INDEX "course_types_name_lower_uq"` or drops one of those constraints, delete those lines before applying. (Verified with Prisma 7.10.1: a no-op
 schema diff produces an empty migration, so today Prisma leaves them alone. Keep checking.)
 
 ## 5. UI rules

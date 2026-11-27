@@ -54,9 +54,10 @@ export const auth = betterAuth({
   },
   socialProviders: google,
   account: {
-    // Google links to an existing account with the same email only when Google asserts
-    // email_verified (google is NOT a trusted provider). Local emails are never verified (no mail).
-    accountLinking: { requireLocalEmailVerified: false },
+    // Owner decision: signing in with Google never attaches itself to an existing account with the
+    // same email. The user signs in with their password, then links Google from /profile
+    // (linkSocial, which still requires Google's email_verified). Local emails are never verified (no mail).
+    accountLinking: { disableImplicitLinking: true, requireLocalEmailVerified: false },
   },
   // Profile edits go through /api/profile (display-name uniqueness, phone rules); block the bypass.
   disabledPaths: ["/update-user"],
@@ -67,6 +68,7 @@ export const auth = betterAuth({
       lastName: { type: "string", required: false, defaultValue: "" },
       roles: { type: "string[]", input: false },
       status: { type: "string", input: false },
+      mustChangePassword: { type: "boolean", input: false },
     },
   },
   plugins: [username()],

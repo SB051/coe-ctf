@@ -21,6 +21,9 @@ export class ApiError extends Error {
 export const notFound = (what = "ข้อมูล") => new ApiError(404, "NOT_FOUND", `ไม่พบ${what}`);
 export const forbidden = (msg = "คุณไม่มีสิทธิ์ทำรายการนี้") => new ApiError(403, "FORBIDDEN", msg);
 export const conflict = (code: string, msg: string) => new ApiError(409, code, msg);
+/** Owner decision: a contributor of an event can never compete in that same event. */
+export const contributorCannotCompete = () =>
+  new ApiError(403, "CONTRIBUTOR_CANNOT_COMPETE", "คุณเป็นผู้ร่วมจัดการแข่งขันนี้ จึงเข้าร่วมแข่งขันหรือเข้าทีมในงานนี้ไม่ได้");
 
 const body = (code: string, message: string, details?: unknown): ApiErrorBody => ({
   error: { code, message, ...(details === undefined ? {} : { details }) },

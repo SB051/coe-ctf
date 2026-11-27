@@ -1,6 +1,6 @@
 import { active, isUniqueViolation, prisma, softDelete, type Prisma, type ScoreTransactionStatus } from "@coe-ctf/db";
 import type { CurrentUser } from "../../plugins/auth";
-import { ApiError, conflict, forbidden, notFound } from "../../lib/errors";
+import { ApiError, conflict, contributorCannotCompete, forbidden, notFound } from "../../lib/errors";
 
 // ---------- access ----------
 
@@ -225,6 +225,7 @@ export async function assignRole(user: CurrentUser, eventId: string, userId: str
   if (!(await prisma.user.findUnique({ where: { id: userId } }))) throw notFound("ผู้ใช้");
   const existing = await prisma.eventRole.findUnique({ where: { eventId_userId: { eventId, userId } } });
   if (existing?.status === "active") throw conflict("ALREADY_HAS_ROLE", "ผู้ใช้นี้มีบทบาทในการแข่งขันนี้แล้ว เปลี่ยนบทบาทจากรายการแทน");
+  if (role === "contributor") await assertNotInTeam(eventId, userId);
   if (existing) return prisma.eventRole.update({ where: { id: existing.id }, data: { role, status: "active", updatedById: user.id } });
   return prisma.eventRole.create({ data: { eventId, userId, role, createdById: user.id, updatedById: user.id } }).catch((e) => {
     throw isUniqueViolation(e) ? conflict("ALREADY_HAS_ROLE", "ผู้ใช้นี้มีบทบาทในการแข่งขันนี้แล้ว") : e;
@@ -237,9 +238,16 @@ async function findRole(eventId: string, roleId: string) {
   return r;
 }
 
+/** Owner decision: contributors cannot compete, so a team member must leave the team first. */
+async function assertNotInTeam(eventId: string, userId: string) {
+  if (await prisma.teamMember.findUnique({ where: { eventId_userId: { eventId, userId } } }))
+    throw conflict("IN_TEAM", "ผู้ใช้นี้อยู่ในทีมของการแข่งขันนี้ นำออกจากทีมก่อนจึงจะตั้งเป็นผู้ร่วมจัดได้");
+}
+
 export async function changeRole(user: CurrentUser, eventId: string, roleId: string, role: "competitor" | "contributor") {
   await requireEventAccess(user, eventId, true);
-  await findRole(eventId, roleId);
+  const current = await findRole(eventId, roleId);
+  if (role === "contributor") await assertNotInTeam(eventId, current.userId);
   return prisma.eventRole.update({ where: { id: roleId }, data: { role, updatedById: user.id } });
 }
 
@@ -302,22 +310,35 @@ export async function listTransactions(
     }),
     prisma.scoreTransaction.count({ where }),
   ]);
-  // Submitted answers include correct flags: admins only (contributors may also play).
+  // Submitted answers include correct flags: admins only.
   const safe = isAdmin(user) ? items : items.map((i) => ({ ...i, answer: "" }));
   return { items: safe, total, page: q.page, pageSize: q.pageSize };
 }
 
 /**
  * The only ledger DELETE (R-47): hard delete, so the user/team can solve again; no first-blood promotion.
- * shortcut: audit goes to the server log only, waiting on FOUNDATION REQUEST score_transaction_corrections table.
+ * Audited in score_transaction_corrections (who, when, reason, the full row) in the same transaction.
  */
 export async function deleteTransaction(user: CurrentUser, eventId: string, txId: string, reason: string) {
   await requireEventAccess(user, eventId, true);
   const tx = await prisma.scoreTransaction.findFirst({ where: { id: txId, eventId } });
   if (!tx) throw notFound("รายการคะแนน");
-  await prisma.scoreTransaction.delete({ where: { id: txId } });
-  console.warn(JSON.stringify({ audit: "score_transaction.delete", by: user.id, byUsername: user.username, at: new Date().toISOString(), reason, row: tx }));
+  await prisma.$transaction([
+    prisma.scoreTransaction.delete({ where: { id: txId } }),
+    prisma.scoreTransactionCorrection.create({
+      data: { transactionId: tx.id, eventId, reason, snapshot: JSON.parse(JSON.stringify(tx)), deletedById: user.id },
+    }),
+  ]);
   return { ok: true };
+}
+
+export function listCorrections(eventId: string) {
+  return prisma.scoreTransactionCorrection.findMany({
+    where: { eventId },
+    orderBy: { deletedAt: "desc" },
+    take: 100,
+    select: { id: true, transactionId: true, reason: true, snapshot: true, deletedAt: true, deletedBy: { select: { name: true, username: true } } },
+  });
 }
 
 // ---------- teams ----------
@@ -367,12 +388,14 @@ export async function setTeamStatus(user: CurrentUser, id: string, status: "acti
 export async function addMember(user: CurrentUser, teamId: string, userId: string) {
   const team = await getTeam(teamId);
   if (!(await prisma.user.findUnique({ where: { id: userId } }))) throw notFound("ผู้ใช้");
+  const role = await prisma.eventRole.findUnique({ where: { eventId_userId: { eventId: team.eventId, userId } } });
+  if (role?.status === "active" && role.role === "contributor") throw contributorCannotCompete();
   try {
     await prisma.$transaction([
       prisma.teamMember.create({ data: { teamId, eventId: team.eventId, userId } }),
       prisma.eventRole.upsert({
         where: { eventId_userId: { eventId: team.eventId, userId } },
-        update: { status: "active", updatedById: user.id },
+        update: { role: "competitor", status: "active", updatedById: user.id },
         create: { eventId: team.eventId, userId, createdById: user.id, updatedById: user.id },
       }),
     ]);

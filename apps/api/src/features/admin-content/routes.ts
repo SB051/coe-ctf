@@ -29,7 +29,7 @@ const orgBody = t.Object({
 
 /**
  * Admin content: categories, challenge bank + files, media library, organizations.
- * Admin-only except: challenge file download (signed in + challenge access), public media and org logo images.
+ * Admin-only except: challenge file download (signed in + challenge access), public media images.
  */
 export const adminContentRoutes = new Elysia({ name: "feature:admin-content" })
   .use(authPlugin)
@@ -103,7 +103,5 @@ export const adminContentRoutes = new Elysia({ name: "feature:admin-content" })
     ...admin, params: idParams, body: orgBody,
   })
   .delete("/admin/organizations/:id", ({ params, user }) => svc.setOrganizationStatus(params.id, "deleted", user), { ...admin, params: idParams })
-  .post("/admin/organizations/:id/recover", ({ params, user }) => svc.setOrganizationStatus(params.id, "active", user), { ...admin, params: idParams })
-  .get("/organizations/:id/logo", async ({ params, redirect }) => redirect(await svc.organizationLogoSignedUrl(params.id), 302), {
-    params: idParams,
-  });
+  .post("/admin/organizations/:id/recover", ({ params, user }) => svc.setOrganizationStatus(params.id, "active", user), { ...admin, params: idParams });
+// The public logo route GET /api/organizations/:id/logo lives in the accounts slice (streams sniffed bytes).

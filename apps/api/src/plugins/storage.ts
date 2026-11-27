@@ -37,8 +37,12 @@ export const storage = {
     await s3.send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: bytes, ContentType: contentType }));
     return key;
   },
-  /** Short-lived GET URL. Pass `downloadName` to force a download with that file name. */
-  signedUrl(key: string, opts: { expiresIn?: number; downloadName?: string } = {}) {
+  /**
+   * Short-lived GET URL. Pass `downloadName` to force a download with that file name; downloads are
+   * served as application/octet-stream unless `contentType` says otherwise, whatever the object was
+   * stored with (migrated files, other S3 backends without nosniff).
+   */
+  signedUrl(key: string, opts: { expiresIn?: number; downloadName?: string; contentType?: string } = {}) {
     return getSignedUrl(
       presigner,
       new GetObjectCommand({
@@ -47,6 +51,7 @@ export const storage = {
         ResponseContentDisposition: opts.downloadName
           ? `attachment; filename*=UTF-8''${encodeURIComponent(opts.downloadName)}`
           : undefined,
+        ResponseContentType: opts.contentType ?? (opts.downloadName ? "application/octet-stream" : undefined),
       }),
       { expiresIn: opts.expiresIn ?? 300 },
     );

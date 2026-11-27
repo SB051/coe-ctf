@@ -1,5 +1,6 @@
 import { active, isUniqueViolation, prisma, type Event } from "@coe-ctf/db";
-import { ApiError, conflict, forbidden, notFound } from "../../lib/errors";
+import { isCorrectAnswer } from "../../lib/answers";
+import { ApiError, conflict, contributorCannotCompete, forbidden, notFound } from "../../lib/errors";
 import type { CurrentUser } from "../../plugins/auth";
 
 // Defaults chosen for open PO questions (see docs/specs/play-and-events.md Q5, Q7, Q8, Q12).
@@ -53,8 +54,10 @@ async function membership(userId: string, eventId: string) {
     prisma.eventRole.findUnique({ where: { eventId_userId: { eventId, userId } } }),
     prisma.teamMember.findUnique({ where: { eventId_userId: { eventId, userId } }, include: { team: true } }),
   ]);
+  const activeRole = role?.status === "active" ? role.role : null;
   return {
-    joined: !!role && role.status === "active",
+    joined: activeRole === "competitor", // contributors are staff of the event, never players
+    contributor: activeRole === "contributor",
     teamId: member && member.team.status === "active" ? member.teamId : null,
   };
 }
@@ -67,7 +70,7 @@ async function loadEvent(eventId: string) {
 }
 
 /**
- * Player gate shared by board, submit, hint and downloads (legacy R-17 order, fixed B-13):
+ * Player gate shared by board, submit and hint (legacy R-17 order, fixed B-13):
  * team event without team -> NO_TEAM, not started -> EVENT_NOT_STARTED, not joined -> NOT_JOINED.
  * Admins pass everything and play in "preview" mode (no ledger rows).
  */
@@ -137,6 +140,7 @@ export async function joinEvent(user: User, eventId: string, code: string) {
     if (!phase.registrationOpen) throw err.registrationClosed(); // R-05
   }
   if (event.code !== code) throw new ApiError(400, "CODE_MISMATCH", "รหัสเข้าร่วมไม่ตรงกับงานนี้ ตรวจสอบกับผู้จัดงาน"); // R-06 exact
+  if ((await membership(user.id, eventId)).contributor) throw contributorCannotCompete();
   try {
     await prisma.eventRole.create({ data: { eventId, userId: user.id, createdById: user.id, updatedById: user.id } });
   } catch (e) {
@@ -154,6 +158,7 @@ async function teamGate(user: User, eventId: string) {
   const event = await loadEvent(eventId);
   if (event.type !== "team") throw err.soloEvent();
   const m = await membership(user.id, eventId);
+  if (m.contributor) throw contributorCannotCompete();
   if (!isAdmin(user)) {
     if (!m.joined) throw err.notJoined(); // B-05
     const phase = phaseOf(event);
@@ -254,7 +259,7 @@ export async function standings(eventId: string): Promise<{ teams: Standing[]; i
      JOIN users u ON u.id = er.user_id AND u.status = 'active' AND NOT ('admin'::"UserRole" = ANY(u.roles))
      LEFT JOIN team_members tm ON tm.event_id = er.event_id AND tm.user_id = u.id
      LEFT JOIN teams t ON t.id = tm.team_id AND t.status = 'active'
-     WHERE er.event_id = $1::uuid AND er.status = 'active' AND ($2 = 'solo' OR t.id IS NOT NULL)
+     WHERE er.event_id = $1::uuid AND er.status = 'active' AND er.role = 'competitor' AND ($2 = 'solo' OR t.id IS NOT NULL)
      ${order}`,
     eventId,
     event.type,
@@ -365,12 +370,6 @@ export async function board(user: User, eventId: string) {
 // Flag submission and hints
 // ---------------------------------------------------------------------------------------------
 
-/** Exact, case-sensitive; only surrounding whitespace is trimmed (PO decision overriding R-23). */
-export function isCorrect(submitted: string, answer: string, answerType: "flag" | "plaintext", flagPrefix: string) {
-  const expected = answerType === "flag" ? `${flagPrefix}{${answer}}` : answer;
-  return submitted.trim() === expected;
-}
-
 // shortcut: in-memory per-process window; resets on restart and is not shared between API instances. Move to Redis/DB when the API scales out.
 const attempts = new Map<string, number[]>();
 export function rateLimited(key: string, now = Date.now()) {
@@ -395,7 +394,7 @@ export type SubmitResult = { result: "first_blood" | "success" | "fail" | "alrea
 
 export async function submitFlag(user: User, eventId: string, ecId: string, answer: string): Promise<SubmitResult> {
   const { event, ec, teamId, admin } = await playableChallenge(user, eventId, ecId);
-  const correct = isCorrect(answer, ec.challenge.answer, ec.challenge.answerType, event.flagPrefix);
+  const correct = isCorrectAnswer(ec.challenge, answer, event.flagPrefix);
   // Admins check flags without touching the ledger, so they never steal first blood (B-19).
   if (admin) return { result: correct ? "success" : "fail", score: 0, preview: true };
   if (rateLimited(`${user.id}:${ec.id}`)) throw new ApiError(429, "RATE_LIMITED", "ส่งคำตอบถี่เกินไป รอสักครู่แล้วลองใหม่");
@@ -454,16 +453,6 @@ export async function unlockHint(user: User, eventId: string, ecId: string) {
     if (isUniqueViolation(e, "score_tx_team_hint_uq") || isUniqueViolation(e, "score_tx_user_hint_uq")) return { hint, charged: 0 };
     throw e;
   }
-}
-
-/** Challenge file for a participant (R-49 + resource status, CF-T5). Returns the storage key. */
-export async function resourceFor(user: User, eventId: string, resourceId: string) {
-  await playerGate(user, eventId);
-  const res = await prisma.challengeResource.findFirst({
-    where: { id: resourceId, ...active, challenge: { ...active, eventChallenges: { some: { eventId, ...active } } } },
-  });
-  if (!res) throw notFound("ไฟล์");
-  return res;
 }
 
 function displayName(u: { name: string; username: string | null }) {

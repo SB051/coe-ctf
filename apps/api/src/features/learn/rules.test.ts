@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isCorrectAnswer, levelFor, sanitizeHtml, streakFrom } from "./rules";
+import { isCorrectAnswer, levelFor, streakFrom } from "./rules";
 
 const table = { "1": 100, "2": 200, "3": 300, "4": 400, "5": 500 };
 
@@ -44,29 +44,4 @@ test("answers are trimmed then compared exactly", () => {
   expect(isCorrectAnswer(" abc ", "abc")).toBe(true);
   expect(isCorrectAnswer("ABC", "abc")).toBe(false);
   expect(isCorrectAnswer("flag{abc}", "abc")).toBe(false);
-});
-
-describe("sanitizeHtml", () => {
-  test("keeps Quill formatting", () => {
-    const html = '<h2>หัวข้อ</h2><p class="ql-align-center"><strong>ตัวหนา</strong> <a href="https://psu.ac.th">ลิงก์</a></p><ol><li data-list="bullet">a</li></ol><pre class="ql-syntax" spellcheck="false">x</pre><img src="/media/1/download/a.png" alt="a">';
-    const out = sanitizeHtml(html);
-    expect(out).toContain('<h2>หัวข้อ</h2>');
-    expect(out).toContain('class="ql-align-center"');
-    expect(out).toContain('<li data-list="bullet">');
-    expect(out).toContain('href="https://psu.ac.th"');
-    expect(out).toContain('rel="noopener noreferrer nofollow"');
-    expect(out).toContain('src="/media/1/download/a.png"');
-  });
-  test("drops scripts, handlers, dangerous urls and unknown tags", () => {
-    const html =
-      '<p onclick="x()" style="color:red" class="evil ql-indent-1">t</p><script>alert(1)</script><style>p{}</style>' +
-      '<a href="javascript:alert(1)">j</a><a href="java&#115;cript:alert(1)">k</a><a href=" JaVaScRiPt:alert(1)">l</a>' +
-      '<img src=x onerror=alert(1)><img src="data:text/html,<b>"><iframe src="https://x"></iframe><svg><script>1</script></svg>' +
-      "<custom-el>kept text</custom-el><!-- c --><form><input></form>";
-    const out = sanitizeHtml(html);
-    expect(out).not.toMatch(/script|onclick|onerror|style=|iframe|svg|javascript|data:|<!--|<form|<input|custom-el|evil/i);
-    expect(out).toContain('class="ql-indent-1"');
-    expect(out).toContain("kept text");
-    expect(out).toContain("<img src=x>");
-  });
 });

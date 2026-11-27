@@ -4,35 +4,36 @@
 //   publish*   - when the event is listed / its public scoreboard is visible
 
 model Event {
-  id                  String       @id @default(uuid()) @db.Uuid
+  id                String       @id @default(uuid()) @db.Uuid
   /// Join code players type to enter the event.
-  code                String       @unique @db.VarChar(256)
-  name                String       @db.VarChar(256)
-  description         String       @default("")
-  type                EventType    @default(solo)
+  code              String       @unique @db.VarChar(256)
+  name              String       @db.VarChar(256)
+  description       String       @default("")
+  type              EventType    @default(solo)
   /// e.g. "CoECTF" -> answers look like CoECTF{...}
-  flagPrefix          String       @map("flag_prefix")
-  startedAt           DateTime     @map("started_at") @db.Timestamptz(3)
-  endedAt             DateTime     @map("ended_at") @db.Timestamptz(3)
-  registerStartedAt   DateTime     @map("register_started_at") @db.Timestamptz(3)
-  registerEndedAt     DateTime     @map("register_ended_at") @db.Timestamptz(3)
-  publishStartedAt    DateTime     @map("publish_started_at") @db.Timestamptz(3)
-  publishEndedAt      DateTime     @map("publish_ended_at") @db.Timestamptz(3)
-  legacyId            String?      @unique @map("legacy_id")
-  status              RecordStatus @default(active)
-  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
-  createdById         String?      @map("created_by") @db.Uuid
-  updatedById         String?      @map("updated_by") @db.Uuid
+  flagPrefix        String       @map("flag_prefix")
+  startedAt         DateTime     @map("started_at") @db.Timestamptz(3)
+  endedAt           DateTime     @map("ended_at") @db.Timestamptz(3)
+  registerStartedAt DateTime     @map("register_started_at") @db.Timestamptz(3)
+  registerEndedAt   DateTime     @map("register_ended_at") @db.Timestamptz(3)
+  publishStartedAt  DateTime     @map("publish_started_at") @db.Timestamptz(3)
+  publishEndedAt    DateTime     @map("publish_ended_at") @db.Timestamptz(3)
+  legacyId          String?      @unique @map("legacy_id")
+  status            RecordStatus @default(active)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?      @map("created_by") @db.Uuid
+  updatedById       String?      @map("updated_by") @db.Uuid
 
-  createdBy         User?              @relation("EventCreatedBy", fields: [createdById], references: [id])
-  updatedBy         User?              @relation("EventUpdatedBy", fields: [updatedById], references: [id])
-  eventChallenges   EventChallenge[]
-  roles             EventRole[]
-  competitors       EventCompetitor[]
-  teams             Team[]
-  teamMembers       TeamMember[]
-  scoreTransactions ScoreTransaction[]
+  createdBy                   User?                        @relation("EventCreatedBy", fields: [createdById], references: [id])
+  updatedBy                   User?                        @relation("EventUpdatedBy", fields: [updatedById], references: [id])
+  eventChallenges             EventChallenge[]
+  roles                       EventRole[]
+  competitors                 EventCompetitor[]
+  teams                       Team[]
+  teamMembers                 TeamMember[]
+  scoreTransactions           ScoreTransaction[]
+  scoreTransactionCorrections ScoreTransactionCorrection[]
 
   @@index([status, publishStartedAt])
   @@map("events")

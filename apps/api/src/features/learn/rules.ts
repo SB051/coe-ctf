@@ -1,4 +1,6 @@
-/** Pure rules for the learn slice: level math, streak, answer check, rich-content sanitizer. */
+import { answerMatches } from "../../lib/answers";
+
+/** Pure rules for the learn slice: level math, streak, answer check. */
 
 export type LevelInfo = {
   exp: number;
@@ -59,56 +61,4 @@ export function streakFrom(days: Iterable<string>, today: string): number {
 }
 
 /** Course answers: the submitted text is trimmed, then compared exactly (case-sensitive, no flag{} wrapper). */
-export const isCorrectAnswer = (submitted: string, expected: string) => submitted.trim() === expected.trim();
-
-// ---- Rich content sanitizer (legacy Quill HTML, B17) ----
-
-const DROP_WITH_CONTENT = new Set([
-  "script", "style", "iframe", "frame", "frameset", "object", "embed", "applet", "noscript", "noembed", "template",
-  "svg", "math", "form", "input", "textarea", "select", "button", "option", "link", "meta", "base", "title", "head",
-  "audio", "video", "source", "track", "canvas", "xmp", "plaintext", "noframes", "portal",
-]);
-const ALLOWED: Record<string, string[]> = {
-  p: [], br: [], hr: [], span: [], div: [], strong: [], b: [], em: [], i: [], u: [], s: [], strike: [], del: [], ins: [],
-  sub: [], sup: [], mark: [], small: [], code: [], pre: ["spellcheck"], blockquote: [], kbd: [],
-  h1: [], h2: [], h3: [], h4: [], h5: [], h6: [],
-  ul: [], ol: ["start"], li: ["data-list"],
-  a: ["href", "title"], img: ["src", "alt", "title", "width", "height"],
-  table: [], thead: [], tbody: [], tr: [], th: ["colspan", "rowspan"], td: ["colspan", "rowspan"],
-};
-const GLOBAL_ATTRS = ["class"];
-// Values may be raw (not entity-decoded): an allowlisted scheme prefix is safe whatever follows, and a
-// relative URL may not contain ":" or "&" before its first "/?#" (blocks `java&#115;cript:`).
-const SAFE_URL = /^(https?:\/\/|mailto:|#|\/(?![/\\])|[^:/?#&]+(?:[/?#]|$))/i;
-
-/** Allowlist sanitizer built on Bun's HTMLRewriter (lol-html). Run before handing course HTML to a browser. */
-export function sanitizeHtml(html: string): string {
-  return new HTMLRewriter()
-    .on("*", {
-      element(el) {
-        const tag = el.tagName.toLowerCase();
-        if (DROP_WITH_CONTENT.has(tag)) return void el.remove();
-        const allowed = ALLOWED[tag];
-        if (!allowed) return void el.removeAndKeepContent();
-        for (const [name] of [...el.attributes]) {
-          if (!allowed.includes(name) && !GLOBAL_ATTRS.includes(name)) el.removeAttribute(name);
-        }
-        const cls = el.getAttribute("class");
-        if (cls !== null) {
-          const keep = cls.split(/\s+/).filter((c) => /^ql-[\w-]+$/.test(c)).join(" ");
-          if (keep) el.setAttribute("class", keep);
-          else el.removeAttribute("class");
-        }
-        for (const attr of ["href", "src"]) {
-          const v = el.getAttribute(attr);
-          if (v !== null && !SAFE_URL.test(v.trim())) el.removeAttribute(attr);
-        }
-        if (tag === "a") {
-          el.setAttribute("rel", "noopener noreferrer nofollow");
-          el.setAttribute("target", "_blank");
-        }
-      },
-    })
-    .onDocument({ comments: (c) => void c.remove(), doctype: () => {} })
-    .transform(html);
-}
+export const isCorrectAnswer = (submitted: string, expected: string) => answerMatches(submitted, expected.trim());

@@ -3,29 +3,32 @@
 // Do not rename those Prisma fields; columns are mapped to snake_case.
 
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  /// Legacy display_name. Better Auth calls it `name`.
-  name            String     @default("") @map("display_name") @db.VarChar(255)
-  email           String     @unique @db.VarChar(128)
-  emailVerified   Boolean    @default(false) @map("email_verified")
+  id                 String     @id @default(uuid()) @db.Uuid
+  /// Legacy display_name. Better Auth calls it `name`. Unique case-insensitively when not empty
+  /// (raw SQL index users_display_name_lower_uq).
+  name               String     @default("") @map("display_name") @db.VarChar(255)
+  email              String     @unique @db.VarChar(128)
+  emailVerified      Boolean    @default(false) @map("email_verified")
   /// Legacy picture_url (OAuth avatar URL). Uploaded avatars use avatarKey instead.
-  image           String?    @map("picture_url")
-  username        String?    @unique @db.VarChar(64)
-  displayUsername String?    @map("display_username") @db.VarChar(64)
-  firstName       String     @default("") @map("first_name") @db.VarChar(128)
-  lastName        String     @default("") @map("last_name") @db.VarChar(128)
-  phoneNumber     String     @default("") @map("phone_number") @db.VarChar(10)
+  image              String?    @map("picture_url")
+  username           String?    @unique @db.VarChar(64)
+  displayUsername    String?    @map("display_username") @db.VarChar(64)
+  firstName          String     @default("") @map("first_name") @db.VarChar(128)
+  lastName           String     @default("") @map("last_name") @db.VarChar(128)
+  phoneNumber        String     @default("") @map("phone_number") @db.VarChar(10)
   /// MinIO key, see apps/api/src/plugins/storage.ts
-  avatarKey       String?    @map("avatar_key")
-  roles           UserRole[] @default([user])
-  status          UserStatus @default(active)
-  organizationId  String?    @map("organization_id") @db.Uuid
+  avatarKey          String?    @map("avatar_key")
+  roles              UserRole[] @default([user])
+  status             UserStatus @default(active)
+  organizationId     String?    @map("organization_id") @db.Uuid
   /// Legacy DictField `resources` (OAuth provider payloads).
-  resources       Json       @default("{}")
-  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(3)
-  legacyId        String?    @unique @map("legacy_id")
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  resources          Json       @default("{}")
+  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// Set by an admin password reset; the user must choose a new password before using the app.
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  legacyId           String?    @unique @map("legacy_id")
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization? @relation("UserOrganization", fields: [organizationId], references: [id])
   sessions     Session[]
@@ -33,38 +36,39 @@ model User {
 
   // membership / activity
   teamMemberships    TeamMember[]
-  eventRoles         EventRole[]        @relation("EventRoleUser")
+  eventRoles         EventRole[]         @relation("EventRoleUser")
   scoreTransactions  ScoreTransaction[]
   enrollments        Enrollment[]
   courseTransactions CourseTransaction[]
-  ownedCourses       Course[]           @relation("CourseOwner")
-  ownedMedia         Media[]            @relation("MediaOwner")
+  ownedCourses       Course[]            @relation("CourseOwner")
+  ownedMedia         Media[]             @relation("MediaOwner")
 
   // audit back-relations (required by Prisma; never query through these)
-  organizationsCreated      Organization[]      @relation("OrganizationCreatedBy")
-  organizationsUpdated      Organization[]      @relation("OrganizationUpdatedBy")
-  categoriesCreated         Category[]          @relation("CategoryCreatedBy")
-  categoriesUpdated         Category[]          @relation("CategoryUpdatedBy")
-  challengesCreated         Challenge[]         @relation("ChallengeCreatedBy")
-  challengesUpdated         Challenge[]         @relation("ChallengeUpdatedBy")
-  challengeResourcesCreated ChallengeResource[] @relation("ChallengeResourceCreatedBy")
-  challengeResourcesUpdated ChallengeResource[] @relation("ChallengeResourceUpdatedBy")
-  eventsCreated             Event[]             @relation("EventCreatedBy")
-  eventsUpdated             Event[]             @relation("EventUpdatedBy")
-  eventChallengesCreated    EventChallenge[]    @relation("EventChallengeCreatedBy")
-  eventChallengesUpdated    EventChallenge[]    @relation("EventChallengeUpdatedBy")
-  eventRolesCreated         EventRole[]         @relation("EventRoleCreatedBy")
-  eventRolesUpdated         EventRole[]         @relation("EventRoleUpdatedBy")
-  eventCompetitorsCreated   EventCompetitor[]   @relation("EventCompetitorCreatedBy")
-  eventCompetitorsUpdated   EventCompetitor[]   @relation("EventCompetitorUpdatedBy")
-  teamsCreated              Team[]              @relation("TeamCreatedBy")
-  teamsUpdated              Team[]              @relation("TeamUpdatedBy")
-  courseTypesCreated        CourseType[]        @relation("CourseTypeCreatedBy")
-  courseTypesUpdated        CourseType[]        @relation("CourseTypeUpdatedBy")
-  coursesCreated            Course[]            @relation("CourseCreatedBy")
-  coursesUpdated            Course[]            @relation("CourseUpdatedBy")
-  courseContentsCreated     CourseContent[]     @relation("CourseContentCreatedBy")
-  courseContentsUpdated     CourseContent[]     @relation("CourseContentUpdatedBy")
+  organizationsCreated      Organization[]               @relation("OrganizationCreatedBy")
+  organizationsUpdated      Organization[]               @relation("OrganizationUpdatedBy")
+  categoriesCreated         Category[]                   @relation("CategoryCreatedBy")
+  categoriesUpdated         Category[]                   @relation("CategoryUpdatedBy")
+  challengesCreated         Challenge[]                  @relation("ChallengeCreatedBy")
+  challengesUpdated         Challenge[]                  @relation("ChallengeUpdatedBy")
+  challengeResourcesCreated ChallengeResource[]          @relation("ChallengeResourceCreatedBy")
+  challengeResourcesUpdated ChallengeResource[]          @relation("ChallengeResourceUpdatedBy")
+  eventsCreated             Event[]                      @relation("EventCreatedBy")
+  eventsUpdated             Event[]                      @relation("EventUpdatedBy")
+  eventChallengesCreated    EventChallenge[]             @relation("EventChallengeCreatedBy")
+  eventChallengesUpdated    EventChallenge[]             @relation("EventChallengeUpdatedBy")
+  eventRolesCreated         EventRole[]                  @relation("EventRoleCreatedBy")
+  eventRolesUpdated         EventRole[]                  @relation("EventRoleUpdatedBy")
+  eventCompetitorsCreated   EventCompetitor[]            @relation("EventCompetitorCreatedBy")
+  eventCompetitorsUpdated   EventCompetitor[]            @relation("EventCompetitorUpdatedBy")
+  teamsCreated              Team[]                       @relation("TeamCreatedBy")
+  teamsUpdated              Team[]                       @relation("TeamUpdatedBy")
+  courseTypesCreated        CourseType[]                 @relation("CourseTypeCreatedBy")
+  courseTypesUpdated        CourseType[]                 @relation("CourseTypeUpdatedBy")
+  coursesCreated            Course[]                     @relation("CourseCreatedBy")
+  coursesUpdated            Course[]                     @relation("CourseUpdatedBy")
+  courseContentsCreated     CourseContent[]              @relation("CourseContentCreatedBy")
+  courseContentsUpdated     CourseContent[]              @relation("CourseContentUpdatedBy")
+  scoreTxCorrections        ScoreTransactionCorrection[] @relation("ScoreTxCorrectionBy")
 
   @@map("users")
 }
@@ -123,11 +127,11 @@ model Verification {
 /// Legacy `configs` collection, LevelConfig document. levelExpTable = {"1": 100, "2": 200, ...}
 /// (cumulative EXP needed to reach that level).
 model LevelConfig {
-  id             String   @id @default(uuid()) @db.Uuid
-  key            String   @unique @default("level_config")
-  levelExpTable  Json     @map("level_exp_table")
-  legacyId       String?  @unique @map("legacy_id")
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String   @id @default(uuid()) @db.Uuid
+  key           String   @unique @default("level_config")
+  levelExpTable Json     @map("level_exp_table")
+  legacyId      String?  @unique @map("legacy_id")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("level_configs")
 }

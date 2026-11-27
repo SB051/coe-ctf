@@ -21,7 +21,9 @@ export type CurrentUser = {
 async function currentUser(headers: Headers): Promise<CurrentUser> {
   const session = await auth.api.getSession({ headers });
   if (!session) throw new ApiError(401, "UNAUTHENTICATED", "กรุณาเข้าสู่ระบบก่อน");
-  const u = session.user as typeof session.user & { roles?: UserRole[]; username?: string | null };
+  const u = session.user as typeof session.user & { roles?: UserRole[]; username?: string | null; status?: string };
+  // Suspended mid-session: treat as signed out from the next request on.
+  if (u.status !== "active") throw new ApiError(401, "UNAUTHENTICATED", "กรุณาเข้าสู่ระบบก่อน");
   return { id: u.id, name: u.name, email: u.email, username: u.username ?? null, roles: u.roles ?? [] };
 }
 

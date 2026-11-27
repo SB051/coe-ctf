@@ -115,7 +115,8 @@ export const adminEventsRoutes = new Elysia({ name: "feature:admin-events" })
         ...admin,
         params: t.Object({ id, txId: id }),
         body: t.Object({ reason: t.String({ minLength: 3, maxLength: 500, error: "ระบุเหตุผลอย่างน้อย 3 ตัวอักษร" }) }),
-      }),
+      })
+      .get("/:id/corrections", ({ params }) => s.listCorrections(params.id), { ...admin, params: t.Object({ id }) }),
   )
   .group("/admin/teams", (g) =>
     g

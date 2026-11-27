@@ -125,9 +125,9 @@ describe("list (ADM-R1)", () => {
 describe("edit (ADM-R3, ADM-R4)", () => {
   test("ADM-T5: edit leaves the password unchanged", async () => {
     const { body, user } = await create();
-    const res = await call("PUT", `/admin/accounts/${user.id}`, adminCookie, { ...body, password: undefined, name: "ชื่อใหม่", roles: ["user", "staff"] });
+    const res = await call("PUT", `/admin/accounts/${user.id}`, adminCookie, { ...body, password: undefined, name: `ชื่อใหม่ ${body.username}`, roles: ["user", "staff"] });
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ name: "ชื่อใหม่", roles: ["user", "staff"] });
+    expect(await res.json()).toMatchObject({ name: `ชื่อใหม่ ${body.username}`, roles: ["user", "staff"] });
     expect((await signIn(body.username, body.password)).status).toBe(200);
   });
 
@@ -196,6 +196,7 @@ describe("suspend / recover / reset password", () => {
     expect((await signIn(body.username, body.password)).status).not.toBe(200);
     expect((await signIn(body.username, a.password)).status).not.toBe(200);
     expect((await signIn(body.username, b.password)).status).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).mustChangePassword).toBe(true);
   });
 
   test("unknown user -> 404", async () => {

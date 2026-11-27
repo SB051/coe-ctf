@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { prisma } from "@coe-ctf/db";
 import { app } from "../../app";
-import { isCorrect, rateLimited, SUBMIT_LIMIT, TEAM_SIZE_LIMIT } from "./service";
+import { isCorrectAnswer } from "../../lib/answers";
+import { rateLimited, SUBMIT_LIMIT, TEAM_SIZE_LIMIT } from "./service";
 
 // Integration: needs the migrated + seeded Postgres from .env. Every test creates its own event/users.
 const MIN = 60_000;
@@ -72,13 +73,13 @@ const rows = (ecId: string) => prisma.scoreTransaction.findMany({ where: { event
 
 describe("pure rules", () => {
   test("flag check is exact, case-sensitive, trims surrounding whitespace only", () => {
-    expect(isCorrect("CoE{h3llo}", "h3llo", "flag", "CoE")).toBe(true);
-    expect(isCorrect("  CoE{h3llo}\n", "h3llo", "flag", "CoE")).toBe(true);
-    expect(isCorrect("coe{h3llo}", "h3llo", "flag", "CoE")).toBe(false);
-    expect(isCorrect("CoE{H3llo}", "h3llo", "flag", "CoE")).toBe(false);
-    expect(isCorrect("CoE{ h3llo}", "h3llo", "flag", "CoE")).toBe(false);
-    expect(isCorrect("42", "42", "plaintext", "CoE")).toBe(true); // T-22
-    expect(isCorrect("CoE{42}", "42", "plaintext", "CoE")).toBe(false);
+    expect(isCorrectAnswer({ answer: "h3llo", answerType: "flag" }, "CoE{h3llo}", "CoE")).toBe(true);
+    expect(isCorrectAnswer({ answer: "h3llo", answerType: "flag" }, "  CoE{h3llo}\n", "CoE")).toBe(true);
+    expect(isCorrectAnswer({ answer: "h3llo", answerType: "flag" }, "coe{h3llo}", "CoE")).toBe(false);
+    expect(isCorrectAnswer({ answer: "h3llo", answerType: "flag" }, "CoE{H3llo}", "CoE")).toBe(false);
+    expect(isCorrectAnswer({ answer: "h3llo", answerType: "flag" }, "CoE{ h3llo}", "CoE")).toBe(false);
+    expect(isCorrectAnswer({ answer: "42", answerType: "plaintext" }, "42", "CoE")).toBe(true); // T-22
+    expect(isCorrectAnswer({ answer: "42", answerType: "plaintext" }, "CoE{42}", "CoE")).toBe(false);
   });
   test("rate limit window", () => {
     const k = tag();
@@ -148,6 +149,23 @@ describe("listing and joining", () => {
     const u = await signUp();
     expect((await call("GET", `/events/${crypto.randomUUID()}`, u.cookie)).status).toBe(404);
     expect((await call("GET", `/events/not-a-uuid`, u.cookie)).status).toBe(422);
+  });
+});
+
+describe("contributors cannot compete (owner decision)", () => {
+  test("a contributor cannot join with the code, create or join a team, and is not on the scoreboard", async () => {
+    const ev = await makeEvent("team", { run: [30, 90] });
+    const staff = await signUp();
+    await prisma.eventRole.create({ data: { eventId: ev.event.id, userId: staff.id, role: "contributor" } });
+    const join = await call("POST", `/events/${ev.event.id}/join`, staff.cookie, { code: ev.code });
+    expect(join.status).toBe(403);
+    expect(join.body.error.code).toBe("CONTRIBUTOR_CANNOT_COMPETE");
+    expect(join.body.error.message).toContain("ผู้ร่วมจัด");
+    expect((await call("POST", `/events/${ev.event.id}/teams`, staff.cookie, { name: "Staff" })).body.error.code).toBe("CONTRIBUTOR_CANNOT_COMPETE");
+    const p = await joined(ev);
+    const team = await call("POST", `/events/${ev.event.id}/teams`, p.cookie, { name: "Players" });
+    expect((await call("POST", `/events/${ev.event.id}/teams/${team.body.id}/join`, staff.cookie)).body.error.code).toBe("CONTRIBUTOR_CANNOT_COMPETE");
+    expect(await prisma.eventRole.findUniqueOrThrow({ where: { eventId_userId: { eventId: ev.event.id, userId: staff.id } } })).toMatchObject({ role: "contributor" });
   });
 });
 
@@ -432,11 +450,11 @@ describe("files (T-53)", () => {
     const ev = await makeEvent();
     const file = await prisma.challengeResource.create({ data: { challengeId: ev.challenge.id, fileKey: `challenges/${ev.challenge.id}/x-a.txt`, fileName: "a.txt", size: 3 } });
     const p = await joined(ev);
-    const ok = await call("GET", `/events/${ev.event.id}/files/${file.id}`, p.cookie);
+    const ok = await call("GET", `/challenge-files/${file.id}/download?eventId=${ev.event.id}`, p.cookie);
     expect(ok.status).toBe(302);
     expect(ok.headers.get("location")).toContain("a.txt");
-    expect((await call("GET", `/events/${ev.event.id}/files/${file.id}`, (await signUp()).cookie)).status).toBe(403);
+    expect((await call("GET", `/challenge-files/${file.id}/download?eventId=${ev.event.id}`, (await signUp()).cookie)).status).toBe(403);
     await prisma.challengeResource.update({ where: { id: file.id }, data: { status: "deleted" } });
-    expect((await call("GET", `/events/${ev.event.id}/files/${file.id}`, p.cookie)).status).toBe(404);
+    expect((await call("GET", `/challenge-files/${file.id}/download?eventId=${ev.event.id}`, p.cookie)).status).toBe(404);
   });
 });

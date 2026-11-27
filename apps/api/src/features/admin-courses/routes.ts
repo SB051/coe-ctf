@@ -1,9 +1,9 @@
-import { active, prisma, type Prisma } from "@coe-ctf/db";
+import { active, isUniqueViolation, prisma, type Prisma } from "@coe-ctf/db";
 import { Elysia, t } from "elysia";
 import { ApiError, conflict, notFound } from "../../lib/errors";
 import { authPlugin } from "../../plugins/auth";
 import { storage } from "../../plugins/storage";
-import { sanitizeHtml } from "./sanitize";
+import { sanitizeHtml } from "../../lib/sanitize-html";
 import {
   assertChallengeLinkable, deleteContent, linkableChallenge, lockCourse, mediaUrl, normalizePositions, readImage,
   reorderContents, storeImage, thresholdsFromTable, validateThresholds,
@@ -47,6 +47,12 @@ async function assertTypeNameFree(name: string, exceptId?: string) {
   });
   if (dup) throw conflict("TYPE_NAME_TAKEN", `มีประเภทคอร์สชื่อ "${dup.name}" อยู่แล้ว ใช้ชื่ออื่น`);
 }
+
+// course_types_name_lower_uq closes the race between assertTypeNameFree and the write.
+const typeNameRace = (e: unknown): never => {
+  if (isUniqueViolation(e, "course_types_name_lower_uq")) throw conflict("TYPE_NAME_TAKEN", "มีประเภทคอร์สชื่อนี้อยู่แล้ว ใช้ชื่ออื่น");
+  throw e;
+};
 
 const contentSelect = {
   id: true, type: true, position: true, exp: true, header: true, headerDescription: true, content: true,
@@ -140,7 +146,7 @@ export const adminCoursesRoutes = new Elysia({ name: "feature:admin-courses" })
         "/types",
         async ({ body, user }) => {
           await assertTypeNameFree(body.name);
-          return prisma.courseType.create({ data: { name: body.name.trim(), createdById: user.id, updatedById: user.id } });
+          return prisma.courseType.create({ data: { name: body.name.trim(), createdById: user.id, updatedById: user.id } }).catch(typeNameRace);
         },
         { role: ["admin"], body: t.Object({ name: text(255) }) },
       )
@@ -149,7 +155,9 @@ export const adminCoursesRoutes = new Elysia({ name: "feature:admin-courses" })
         async ({ params, body, user }) => {
           if (!(await prisma.courseType.findUnique({ where: { id: params.typeId } }))) throw notFound("ประเภทคอร์ส");
           await assertTypeNameFree(body.name, params.typeId);
-          return prisma.courseType.update({ where: { id: params.typeId }, data: { name: body.name.trim(), updatedById: user.id } });
+          return prisma.courseType
+            .update({ where: { id: params.typeId }, data: { name: body.name.trim(), updatedById: user.id } })
+            .catch(typeNameRace);
         },
         { role: ["admin"], params: t.Object({ typeId: uuid }), body: t.Object({ name: text(255) }) },
       )

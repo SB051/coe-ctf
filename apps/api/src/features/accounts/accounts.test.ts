@@ -97,6 +97,33 @@ describe("register / login", () => {
     expect((await a.json()).code).toBe((await b.json()).code);
   });
 
+  test("ACC-T10 a user suspended mid-session is signed out on the next request", async () => {
+    const { t } = await signUp();
+    const cookie = cookieOf(await signIn(t, "password123"));
+    expect((await send("GET", "/api/profile", undefined, cookie)).status).toBe(200);
+    await prisma.user.update({ where: { username: t }, data: { status: "suspended" } });
+    expect((await send("GET", "/api/profile", undefined, cookie)).status).toBe(401);
+  });
+
+  test("password change clears must_change_password (set by an admin reset)", async () => {
+    const { t } = await signUp();
+    const cookie = cookieOf(await signIn(t, "password123"));
+    await prisma.user.update({ where: { username: t }, data: { mustChangePassword: true } });
+    expect((await (await send("GET", "/api/profile", undefined, cookie)).json()).mustChangePassword).toBe(true);
+    const r = await send("PUT", "/api/profile/password", { currentPassword: "password123", newPassword: "password456", confirmPassword: "password456" }, cookie);
+    expect(r.status).toBe(200);
+    expect((await userBy(t)).mustChangePassword).toBe(false);
+  });
+
+  test("display names are unique in the database too (case-insensitive)", async () => {
+    const { t } = await signUp();
+    const other = await signUp();
+    const err = await prisma.user
+      .update({ where: { username: other.t }, data: { name: t.toUpperCase() } })
+      .then(() => null, (e: unknown) => e);
+    expect(String(err)).toMatch(/display_name|Unique constraint/);
+  });
+
   test("ACC-T7 suspended user gets no session", async () => {
     const { t } = await signUp();
     await prisma.user.update({ where: { username: t }, data: { status: "suspended" } });

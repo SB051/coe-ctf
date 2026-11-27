@@ -1,5 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { isUniqueViolation, prisma, type AnswerType, type HardLevel, type Prisma, type RecordStatus, type UserRole } from "@coe-ctf/db";
+import { isCorrectAnswer } from "../../lib/answers";
 import { ApiError, conflict, forbidden, notFound } from "../../lib/errors";
 import { storage, storageKey } from "../../plugins/storage";
 import { checkChallengeFile, readImage } from "./upload";
@@ -160,7 +160,7 @@ async function challengeData(input: ChallengeInput, currentCategoryId?: string |
     categoryId: input.categoryId,
     hardLevel: input.hardLevel || null,
     hint: input.hint ?? "",
-    answer: input.answer, // stored as given: play compares exactly (CH-R3)
+    answer: input.answer, // stored as given; lib/answers trims only the submission
     answerType: input.answerType,
     challengeUrl: input.challengeUrl?.trim() ?? "",
   };
@@ -217,17 +217,6 @@ export async function deleteChallengeFile(challengeId: string, fileId: string, a
   return setStatus(prisma.challengeResource, fileId, "deleted", actor.id, "ไฟล์โจทย์");
 }
 
-const digest = (s: string) => createHash("sha256").update(s, "utf8").digest();
-
-/**
- * Exact, case-sensitive, untrimmed match (CH-R3). flag -> `${prefix}{${answer}}`, plaintext -> answer.
- * Constant time over the sha256 digests so length does not leak either.
- */
-export function isCorrectAnswer(c: { answer: string; answerType: AnswerType }, submitted: string, flagPrefix = "flag") {
-  const expected = c.answerType === "flag" ? `${flagPrefix}{${c.answer}}` : c.answer;
-  return timingSafeEqual(digest(expected), digest(submitted));
-}
-
 export async function checkChallengeAnswer(id: string, submitted: string, flagPrefix?: string) {
   const c = await prisma.challenge.findUnique({ where: { id }, select: { answer: true, answerType: true } });
   if (!c) throw notFound("โจทย์");
@@ -238,8 +227,8 @@ export async function checkChallengeAnswer(id: string, submitted: string, flagPr
 
 /**
  * May `user` see challenge `challengeId`? Admins: yes if it exists. Others: the challenge is active
- * and sits (as an active EventChallenge) in an active, already-started event where the user is a
- * member of an active team (team events) or has an active EventRole (solo events). Pass `eventId`
+ * and sits (as an active EventChallenge) in an active, already-started event where the user has an
+ * active EventRole and, for team events, is a member of an active team. Pass `eventId`
  * to restrict the check to one event. The event end date is NOT checked (legacy CF-R4: files stay
  * downloadable after the event ends).
  */
@@ -255,10 +244,8 @@ export async function canAccessChallenge(user: Actor, challengeId: string, opts:
       event: {
         status: "active",
         startedAt: { lte: opts.now ?? new Date() },
-        OR: [
-          { type: "team", teamMembers: { some: { userId: user.id, team: { status: "active" } } } },
-          { type: "solo", roles: { some: { userId: user.id, status: "active" } } },
-        ],
+        roles: { some: { userId: user.id, status: "active" } },
+        OR: [{ type: "solo" }, { type: "team", teamMembers: { some: { userId: user.id, team: { status: "active" } } } }],
       },
     },
   });
@@ -273,7 +260,7 @@ export async function challengeFileDownloadUrl(user: Actor, resourceId: string, 
   const r = await prisma.challengeResource.findFirst({ where: { id: resourceId, status: "active" } });
   if (!r) throw notFound("ไฟล์โจทย์");
   if (!(await canAccessChallenge(user, r.challengeId, { eventId }))) throw forbidden("คุณยังไม่มีสิทธิ์ดาวน์โหลดไฟล์ของโจทย์นี้");
-  return storage.signedUrl(r.fileKey, { downloadName: r.fileName });
+  return storage.signedUrl(r.fileKey, { downloadName: r.fileName, contentType: "application/octet-stream" });
 }
 
 // ---------- media library ----------
@@ -382,10 +369,3 @@ export async function updateOrganization(id: string, input: OrganizationInput, i
 
 export const setOrganizationStatus = (id: string, status: RecordStatus, actor: Actor) =>
   setStatus(prisma.organization, id, status, actor.id, "หน่วยงาน");
-
-/** Public logo (any status: users of a deleted organization still show its logo). */
-export async function organizationLogoSignedUrl(id: string) {
-  const o = await prisma.organization.findUnique({ where: { id }, select: { imageKey: true } });
-  if (!o?.imageKey) throw notFound("โลโก้หน่วยงาน");
-  return storage.signedUrl(o.imageKey);
-}

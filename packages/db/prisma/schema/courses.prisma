@@ -1,6 +1,7 @@
 // Learning courses. Content pages are ordered by `position` (legacy `index`); question pages point at a Challenge.
 // EXP = SUM(course_contents.exp) over the user's successful course_transactions; level from LevelConfig.
 
+/// Name unique case-insensitively (raw SQL index course_types_name_lower_uq).
 model CourseType {
   id          String       @id @default(uuid()) @db.Uuid
   name        String       @db.VarChar(255)
@@ -53,12 +54,15 @@ model CourseContent {
   type                CourseContentType
   /// EXP granted the first time the user completes this page (legacy `exp_`).
   exp                 Int               @default(0)
-  /// 1-based page order within the course (legacy `index`). Not unique: reorder swaps two rows.
+  /// 1-based page order within the course (legacy `index`). Unique among active rows via the raw-SQL
+  /// EXCLUDE constraint course_contents_position_uq (DEFERRABLE INITIALLY DEFERRED, so renumbering
+  /// inside one transaction may pass through duplicates).
   position            Int
   header              String
   headerDescription   String            @default("") @map("header_description")
   headerMediaId       String?           @map("header_media_id") @db.Uuid
-  /// Markdown body for section pages.
+  /// HTML body for section pages (Tiptap / legacy Quill). Sanitized on save and on render
+  /// (apps/api/src/lib/sanitize-html.ts); never render it unsanitized.
   content             String            @default("")
   questionChallengeId String?           @map("question_challenge_id") @db.Uuid
   legacyId            String?           @unique @map("legacy_id")

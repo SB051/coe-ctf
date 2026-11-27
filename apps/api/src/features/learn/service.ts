@@ -1,7 +1,8 @@
 import { active, isUniqueViolation, prisma, type Prisma } from "@coe-ctf/db";
 import { ApiError, forbidden, notFound } from "../../lib/errors";
 import { storage } from "../../plugins/storage";
-import { bangkokDay, isCorrectAnswer, levelFor, sanitizeHtml, streakFrom } from "./rules";
+import { sanitizeHtml } from "../../lib/sanitize-html";
+import { bangkokDay, isCorrectAnswer, levelFor, streakFrom } from "./rules";
 
 /**
  * Learner side of courses. A "page" is the 1-based position of a content in the course's ACTIVE
@@ -15,12 +16,13 @@ import { bangkokDay, isCorrectAnswer, levelFor, sanitizeHtml, streakFrom } from 
  * - Every read here is side-effect free; progress moves only through POST routes.
  */
 
-const mediaUrl = (m: { fileKey: string } | null) => (m ? storage.signedUrl(m.fileKey) : null);
+// Same stable URL admin-courses embeds (served by GET /api/course-media/:id).
+const mediaUrl = (m: { id: string } | null) => (m ? `/api/course-media/${m.id}` : null);
 
 async function activeCourse(courseId: string) {
   const course = await prisma.course.findFirst({
     where: { id: courseId, ...active },
-    include: { type: { select: { id: true, name: true } }, coverMedia: { select: { fileKey: true } } },
+    include: { type: { select: { id: true, name: true } }, coverMedia: { select: { id: true } } },
   });
   if (!course) throw notFound("คอร์ส");
   return course;
@@ -93,7 +95,7 @@ export async function listCourses(userId: string, q: CatalogQuery) {
   const courses = await prisma.course.findMany({
     where,
     orderBy: { name: "asc" },
-    include: { type: { select: { id: true, name: true } }, coverMedia: { select: { fileKey: true } } },
+    include: { type: { select: { id: true, name: true } }, coverMedia: { select: { id: true } } },
   });
   const ids = courses.map((c) => c.id);
   const contents = await prisma.courseContent.findMany({ where: { courseId: { in: ids }, ...active }, select: { id: true, courseId: true, exp: true } });
@@ -108,7 +110,7 @@ export async function listCourses(userId: string, q: CatalogQuery) {
         description: c.description,
         level: c.level,
         type: c.type,
-        coverUrl: await mediaUrl(c.coverMedia),
+        coverUrl: mediaUrl(c.coverMedia),
         enrolled: enrolledIds.includes(c.id),
         pages: mine.length,
         totalExp: mine.reduce((s, x) => s + x.exp, 0),
@@ -134,7 +136,7 @@ export async function courseDetail(userId: string, courseId: string) {
     description: course.description,
     level: course.level,
     type: course.type,
-    coverUrl: await mediaUrl(course.coverMedia),
+    coverUrl: mediaUrl(course.coverMedia),
     outline: outline.items,
     progress: outline.progress,
     enrolled: Boolean(enrollment),
@@ -175,7 +177,7 @@ export async function viewPage(userId: string, courseId: string, page: number) {
   const content = await prisma.courseContent.findUniqueOrThrow({
     where: { id: item.id },
     include: {
-      headerMedia: { select: { fileKey: true } },
+      headerMedia: { select: { id: true } },
       questionChallenge: {
         select: {
           description: true, challengeUrl: true, hint: true,
@@ -196,7 +198,7 @@ export async function viewPage(userId: string, courseId: string, page: number) {
       headerDescription: item.headerDescription,
       exp: item.exp,
       completed: item.completed,
-      headerImageUrl: await mediaUrl(content.headerMedia),
+      headerImageUrl: mediaUrl(content.headerMedia),
       html: content.type !== "question" ? sanitizeHtml(content.content) : "",
       question: q && {
         description: q.description,

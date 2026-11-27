@@ -180,6 +180,11 @@ describe("event challenges", () => {
     const res = await call("DELETE", `/admin/events/${eventId}/transactions/${tx.id}`, admin, { reason: "ตอบผ่านบั๊กของระบบ" });
     expect(res.status).toBe(200);
     expect(await prisma.scoreTransaction.findUnique({ where: { id: tx.id } })).toBeNull();
+    const audit = await prisma.scoreTransactionCorrection.findFirstOrThrow({ where: { transactionId: tx.id } });
+    expect(audit).toMatchObject({ eventId, reason: "ตอบผ่านบั๊กของระบบ", snapshot: { id: tx.id, score: 150, status: "first_blood" } });
+    const list = await (await call("GET", `/admin/events/${eventId}/corrections`, admin)).json();
+    expect(list[0]).toMatchObject({ transactionId: tx.id, reason: "ตอบผ่านบั๊กของระบบ" });
+    expect((await call("GET", `/admin/events/${eventId}/corrections`, p1.cookie)).status).toBe(403);
   });
 
   test("T-50 ledger filters by challenge and status, newest first, answers visible to admin", async () => {

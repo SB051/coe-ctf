@@ -190,7 +190,7 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
           )}
           {c.files.map((f) => (
             <li key={f.id}>
-              <a href={`/api/events/${data.event.id}/files/${f.id}`} className="inline-flex min-h-10 items-center gap-2 underline">
+              <a href={`/api/challenge-files/${f.id}/download?eventId=${data.event.id}`} className="inline-flex min-h-10 items-center gap-2 underline">
                 <DownloadSimple size={16} aria-hidden className="shrink-0" />
                 <span className="font-mono break-all">{f.fileName}</span>
                 <span className="text-ink-2 no-underline">({fileSize(f.size)})</span>

@@ -213,16 +213,29 @@ describe("content editor", () => {
     expect(positions).toEqual([1, 2, 3, 4]);
   });
 
-  test("legacy gaps/duplicates are repaired on the next append", async () => {
+  test("legacy gaps are repaired on the next append", async () => {
     const id = await newCourse();
     await prisma.courseContent.createMany({
       data: [
         { courseId: id, type: "section", position: 3, header: "x", exp: 1 },
-        { courseId: id, type: "section", position: 3, header: "y", exp: 1 },
+        { courseId: id, type: "section", position: 7, header: "y", exp: 1 },
       ],
     });
     await addSection(id, "z");
     expect((await detail(id)).contents.map((c: { position: number }) => c.position)).toEqual([1, 2, 3]);
+  });
+
+  test("duplicate active positions are rejected by the database (course_contents_position_uq)", async () => {
+    const id = await newCourse();
+    const err = await prisma.courseContent
+      .createMany({
+        data: [
+          { courseId: id, type: "section", position: 1, header: "x", exp: 1 },
+          { courseId: id, type: "section", position: 1, header: "y", exp: 1 },
+        ],
+      })
+      .then(() => null, (e: unknown) => e);
+    expect(String(err)).toContain("course_contents_position_uq");
   });
 
   test("T40 exp 0 or empty header fails validation", async () => {
@@ -239,7 +252,7 @@ describe("content editor", () => {
     });
     const cid = r.body.id;
     let s = (await detail(id)).contents[0];
-    expect(s.content).toBe("<h2>ok</h2>");
+    expect(s.content).toBe(`<h2>ok</h2><img src="x" />`); // handler and script gone; a relative src is allowed
     const imageUrl = s.headerImageUrl;
     expect(imageUrl).toStartWith("/api/course-media/");
     await call("PUT", `/admin/courses/${id}/contents/${cid}`, { cookie: admin, form: { header: "S2", exp: "5", content: `<p onclick="x">y</p>` } });

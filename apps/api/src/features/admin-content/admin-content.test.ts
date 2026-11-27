@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { prisma } from "@coe-ctf/db";
 import { app } from "../../app";
-import { canAccessChallenge, isCorrectAnswer, paging } from "./service";
+import { isCorrectAnswer } from "../../lib/answers";
+import { canAccessChallenge, paging } from "./service";
 import { IMAGE_MAX_BYTES, sniffImage } from "./upload";
 
 // Integration: needs the docker Postgres (migrated + seeded) and MinIO.
@@ -79,7 +80,8 @@ describe("pure helpers", () => {
     expect(isCorrectAnswer(flag, "psu{abc}", "psu")).toBe(true);
     const plain = { answer: "42", answerType: "plaintext" as const };
     expect(isCorrectAnswer(plain, "42")).toBe(true);
-    expect(isCorrectAnswer(plain, " 42")).toBe(false);
+    expect(isCorrectAnswer(plain, " 42\n")).toBe(true); // submission is trimmed (PO decision)
+    expect(isCorrectAnswer(plain, "4 2")).toBe(false);
   });
 });
 
@@ -292,6 +294,8 @@ describe("challenges + files", () => {
     expect(await canAccessChallenge({ id: userId, roles: ["user"] }, chId, { eventId: team.id })).toBe(false);
     const t = await prisma.team.create({ data: { eventId: team.id, name: tag } });
     await prisma.teamMember.create({ data: { teamId: t.id, eventId: team.id, userId } });
+    expect(await canAccessChallenge({ id: userId, roles: ["user"] }, chId, { eventId: team.id })).toBe(false); // team but no event role
+    await prisma.eventRole.create({ data: { eventId: team.id, userId } });
     expect(await canAccessChallenge({ id: userId, roles: ["user"] }, chId, { eventId: team.id })).toBe(true);
 
     await asAdmin("DELETE", `/admin/challenges/${chId}`);
@@ -355,7 +359,7 @@ describe("organizations", () => {
     expect(r.data.logoUrl).toContain(`/api/organizations/${orgId}/logo`);
     const row = await prisma.organization.findUniqueOrThrow({ where: { id: orgId } });
     expect(row.updatedById).toBeTruthy();
-    expect((await call("GET", `/organizations/${orgId}/logo`)).status).toBe(302);
+    expect((await call("GET", `/organizations/${orgId}/logo`)).status).toBe(200); // served by the accounts slice
   });
 
   test("ADM-ORG-T4 search + delete/recover", async () => {

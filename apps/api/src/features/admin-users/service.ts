@@ -82,8 +82,12 @@ const normalize = (u: UserInput) => ({
   roles: [...new Set(u.roles)],
 });
 
-async function assertUnique(data: { username: string; email: string }, exceptId?: string) {
+const nameTaken = () => conflict("DISPLAY_NAME_TAKEN", "ชื่อที่แสดงนี้มีคนใช้แล้ว เลือกชื่ออื่น");
+
+async function assertUnique(data: { username: string; email: string; name: string }, exceptId?: string) {
   const not = exceptId ? { NOT: { id: exceptId } } : {};
+  if (data.name && (await prisma.user.findFirst({ where: { name: { equals: data.name, mode: "insensitive" }, ...not }, select: { id: true } })))
+    throw nameTaken();
   if (await prisma.user.findFirst({ where: { username: data.username, ...not }, select: { id: true } }))
     throw conflict("USERNAME_TAKEN", "ชื่อผู้ใช้นี้มีคนใช้แล้ว เลือกชื่ออื่น");
   if (await prisma.user.findFirst({ where: { email: data.email, ...not }, select: { id: true } }))
@@ -97,6 +101,7 @@ async function assertOrganization(id: string | null) {
 
 /** P2002 from a race between assertUnique and the write. */
 function rethrowUnique(e: unknown): never {
+  if (isUniqueViolation(e, "display_name")) throw nameTaken();
   if (isUniqueViolation(e, "username")) throw conflict("USERNAME_TAKEN", "ชื่อผู้ใช้นี้มีคนใช้แล้ว เลือกชื่ออื่น");
   if (isUniqueViolation(e, "email")) throw conflict("EMAIL_TAKEN", "อีเมลนี้มีบัญชีอยู่แล้ว ใช้อีเมลอื่น");
   throw e;
@@ -187,8 +192,8 @@ export function generatePassword(length = 16) {
 
 /**
  * ADM-R6 fix: random one-time password, returned once and never stored in clear.
- * Ends the user's sessions. shortcut: no forced change at next login, waiting on FOUNDATION REQUEST
- * (users.must_change_password, see docs/requests/admin-users.md).
+ * Ends the user's sessions and sets must_change_password, so the next sign-in goes straight to
+ * the change-password page (accounts slice clears the flag).
  */
 export async function resetPassword(actorId: string, id: string) {
   if (id === actorId) throw conflict("CANNOT_RESET_SELF", "รีเซ็ตรหัสผ่านของตัวเองไม่ได้ ใช้หน้าเปลี่ยนรหัสผ่านแทน");
@@ -203,6 +208,7 @@ export async function resetPassword(actorId: string, id: string) {
       create: { providerId: "credential", accountId: id, userId: id, password: hash },
     }),
     prisma.session.deleteMany({ where: { userId: id } }),
+    prisma.user.update({ where: { id }, data: { mustChangePassword: true } }),
   ]);
   return { password };
 }

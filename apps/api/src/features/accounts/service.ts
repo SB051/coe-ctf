@@ -1,4 +1,4 @@
-import { active, prisma } from "@coe-ctf/db";
+import { active, isUniqueViolation, prisma } from "@coe-ctf/db";
 import { APIError } from "better-auth/api";
 import { auth } from "../../lib/auth";
 import { ApiError, notFound } from "../../lib/errors";
@@ -58,6 +58,12 @@ export async function displayNameTaken(name: string, exceptUserId?: string) {
   return hit !== null;
 }
 
+/** The DB index users_display_name_lower_uq closes the race between displayNameTaken() and the write. */
+const nameRace = (e: unknown): never => {
+  if (isUniqueViolation(e, "display_name")) throw invalid({ name: "ชื่อที่แสดงนี้มีคนใช้แล้ว เลือกชื่ออื่น" });
+  throw e;
+};
+
 async function assertActiveOrganization(id: string | null) {
   if (id === null) return;
   const org = await prisma.organization.findFirst({ where: { id, ...active }, select: { id: true } });
@@ -93,6 +99,7 @@ export async function getProfile(userId: string) {
           logoUrl: org.imageKey ? `/api/organizations/${org.id}/logo` : null,
         }
       : null,
+    mustChangePassword: u.mustChangePassword,
     hasPassword: u.accounts.some((a) => a.providerId === "credential" && !!a.password),
     providers: u.accounts.map((a) => a.providerId).filter((p) => p !== "credential"),
     lastLoginAt: u.lastLoginAt,
@@ -114,7 +121,7 @@ export async function updateProfile(userId: string, raw: ProfileInput) {
   // A user may keep an organization that was later deactivated, but cannot newly pick one.
   const current = await prisma.user.findUnique({ where: { id: userId }, select: { organizationId: true } });
   if (v.organizationId !== current?.organizationId) await assertActiveOrganization(v.organizationId);
-  await prisma.user.update({ where: { id: userId }, data: v });
+  await prisma.user.update({ where: { id: userId }, data: v }).catch(nameRace);
   return getProfile(userId);
 }
 
@@ -126,7 +133,7 @@ export async function setupProfile(userId: string, raw: { name: string; organiza
   if (await displayNameTaken(name, userId)) throw invalid({ name: "ชื่อที่แสดงนี้มีคนใช้แล้ว เลือกชื่ออื่น" });
   const organizationId = raw.organizationId || null;
   await assertActiveOrganization(organizationId);
-  await prisma.user.update({ where: { id: userId }, data: { name, ...(organizationId ? { organizationId } : {}) } });
+  await prisma.user.update({ where: { id: userId }, data: { name, ...(organizationId ? { organizationId } : {}) } }).catch(nameRace);
   return getProfile(userId);
 }
 
@@ -168,6 +175,7 @@ export async function changePassword(
   }
   const session = await auth.api.getSession({ headers });
   await prisma.session.deleteMany({ where: { userId, NOT: { token: session?.session.token ?? "" } } });
+  await prisma.user.update({ where: { id: userId }, data: { mustChangePassword: false } });
   return { ok: true, hadPassword: !!hasPassword };
 }
 

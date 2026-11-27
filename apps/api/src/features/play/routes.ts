@@ -1,6 +1,5 @@
 import { Elysia, t } from "elysia";
 import { authPlugin } from "../../plugins/auth";
-import { storagePlugin } from "../../plugins/storage";
 import * as play from "./service";
 
 const id = t.String({ format: "uuid" });
@@ -15,7 +14,6 @@ const teamName = t.Object({ name: t.String({ minLength: 1, maxLength: 255, patte
  */
 export const playRoutes = new Elysia({ name: "feature:play" })
   .use(authPlugin)
-  .use(storagePlugin)
   // public (no login): published events and their scoreboards only
   .get("/public/events", () => play.publicEvents())
   .get("/public/events/:id/scoreboard", ({ params }) => play.publicScoreboard(params.id), { params: eventParams })
@@ -46,12 +44,5 @@ export const playRoutes = new Elysia({ name: "feature:play" })
     params: ecParams,
     body: t.Object({ answer: t.String({ maxLength: 1024 }) }),
   })
-  .post("/events/:id/challenges/:ecId/hint", ({ user, params }) => play.unlockHint(user, params.id, params.ecId), { auth: true, params: ecParams })
-  .get(
-    "/events/:id/files/:fileId",
-    async ({ user, params, storage, redirect }) => {
-      const file = await play.resourceFor(user, params.id, params.fileId);
-      return redirect(await storage.signedUrl(file.fileKey, { downloadName: file.fileName }), 302);
-    },
-    { auth: true, params: t.Object({ id, fileId: id }) },
-  );
+  .post("/events/:id/challenges/:ecId/hint", ({ user, params }) => play.unlockHint(user, params.id, params.ecId), { auth: true, params: ecParams });
+// Challenge files: GET /api/challenge-files/:id/download?eventId= (admin-content, canAccessChallenge).

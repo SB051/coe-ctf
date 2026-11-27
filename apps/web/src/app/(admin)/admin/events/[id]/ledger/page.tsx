@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Pagination, Panel } from "@/components/ui";
+import { Pagination, Panel, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { formatDateTime } from "@/lib/format";
 import { LedgerTable } from "@/features/admin-events/sections";
 import { getEvent } from "@/features/admin-events/server";
 import { txStatusLabel } from "@/features/admin-events/utils";
@@ -18,11 +19,12 @@ export default async function LedgerPage({ params, searchParams }: { params: Pro
   const status = statuses.find((s) => s === sp.status);
   const { api } = await serverApi();
   const ev = api.admin.events({ id });
-  const [event, challenges, teams, ledger] = await Promise.all([
+  const [event, challenges, teams, ledger, corrections] = await Promise.all([
     getEvent(id),
     ev.challenges.get(),
     ev.teams.get({ query: { pageSize: 100 } }),
     ev.transactions.get({ query: { page, eventChallengeId: sp.ec || undefined, teamId: sp.team || undefined, status } }),
+    ev.corrections.get(),
   ]);
   const total = ledger.data?.total ?? 0;
   const qs = (p: number) => new URLSearchParams({ ...(sp.ec && { ec: sp.ec }), ...(status && { status }), ...(sp.team && { team: sp.team }), page: String(p) }).toString();
@@ -52,6 +54,30 @@ export default async function LedgerPage({ params, searchParams }: { params: Pro
           <Pagination page={page} pageCount={Math.ceil(total / 20)} hrefFor={(p) => `/admin/events/${id}/ledger?${qs(p)}`} />
         </div>
       </Panel>
+      {!!corrections.data?.length && (
+        <Panel title="ประวัติการลบรายการคะแนน" description="100 รายการล่าสุด" flush>
+          <Table>
+            <THead>
+              <Tr>
+                <Th>เวลา</Th>
+                <Th>ผู้ลบ</Th>
+                <Th numeric>คะแนนที่ลบ</Th>
+                <Th>เหตุผล</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {corrections.data.map((c) => (
+                <Tr key={c.id}>
+                  <Td className="whitespace-nowrap">{formatDateTime(c.deletedAt)}</Td>
+                  <Td>{c.deletedBy.name || c.deletedBy.username}</Td>
+                  <Td numeric>{String((c.snapshot as { score?: number }).score ?? "")}</Td>
+                  <Td>{c.reason}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </Panel>
+      )}
     </div>
   );
 }
