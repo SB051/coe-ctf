@@ -2,7 +2,8 @@ import { cn } from "@/lib/cn";
 
 export function Table({ className, children, caption }: { className?: string; children: React.ReactNode; caption?: string }) {
   return (
-    <div className="overflow-x-auto">
+    // relative: sr-only (absolute) header text inside wide tables must not widen the page on phones
+    <div className="relative overflow-x-auto">
       <table className={cn("w-full border-collapse text-sm", className)}>
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
