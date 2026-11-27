@@ -1,115 +1,148 @@
 # CoE CTF design system
 
-Status: v1 foundation. Owned by the foundation team. Slice agents read this and use
-`apps/web/src/components/ui/*` and the three shells; they do not restyle them. Request changes
-via the process in CONVENTIONS.md.
+Status: v2 "console" theme (replaces the v1 oscilloscope theme). Owned by the foundation team.
+Slice agents read this and use `apps/web/src/components/ui/*` and the three shells; they do not
+restyle them. Request changes via the process in CONVENTIONS.md.
 
 ## 1. Subject, audience, job
 
-- **Subject**: the CTF and learning platform of a Computer Engineering department. Its world is
-  the electronics lab bench: oscilloscopes, logic analyzers, PCB silkscreen, patch panels.
+- **Subject**: the CTF and learning platform of a Computer Engineering department. The room it
+  lives in: a lab at night during a competition, screens on, lights low, people concentrating.
 - **Audience**: Thai university and high-school students (mostly on laptops in a lab, often on
   phones while waiting) and the staff who run competitions.
 - **Primary jobs**: during a competition, find a challenge, submit a flag and see your rank,
   fast and without ambiguity. Between competitions, work through a course page by page.
 
-Client direction: more futuristic and technical than the current site, but not AI slop.
-"Futuristic" here means a precise instrument, not a hacker movie.
+Owner direction (firm): black, blue, white only. Dark console is the signature; light mode is
+the same system inverted. Technical and calm, not a hacker movie, not generic AI dark mode.
 
-## 2. What the current site looks like (and what we keep)
+## 2. What we keep from earlier versions
 
-Legacy UI (Flask + Tailwind 4 + daisyUI): warm grey sidebar `#F3EFEE`, grey-blue active pill
-`#B6C0CF`, Noto Sans Thai, Phosphor icons, default daisyUI cards. It reads as a generic admin
-template. We keep **Phosphor icons** (continuity for returning users) and the **left sidebar for
-admin**. Everything else is replaced.
+**Phosphor icons**, the **left sidebar for admin**, the type families for text and code, the
+Thai copy voice (section 3.6), the component APIs. Everything about the v1 oscilloscope theme
+(dark instrument chrome, the logic-level line, the yellow accent, per-category colours,
+instrument copy) is gone.
 
-## 3. Plan (first pass)
+## 3. Plan
 
-### Color
+### 3.1 Color
 
-| Token | Hex | Role |
+Two modes, one set of token names. Values are exact hex; greys are pure neutrals derived from
+black and white (no tint), blues are the only hue. Red exists for errors only.
+
+| Token | Dark (signature) | Light | Role |
+|---|---|---|---|
+| `paper` | `#000000` | `#FFFFFF` | Page background. True black / true white, not a tinted near-black. |
+| `surface` | `#000000` | `#FFFFFF` | Panels, inputs, dialogs. Same as paper on purpose: regions are drawn by rules, not by lifting cards. |
+| `raised` | `#141414` | `#F3F3F3` | The only grey fill: hover rows, inset notes, code, dialog footer, progress track. |
+| `line` | `#2E2E2E` | `#E0E0E0` | Hairline rules between rows and around panels. |
+| `line-strong` | `#6B6B6B` | `#767676` | Control borders, table header rule. >= 3:1 against paper (non-text contrast). |
+| `ink` | `#FFFFFF` | `#000000` | Text. |
+| `ink-2` | `#A3A3A3` | `#595959` | Secondary text. |
+| `accent` | `#6EA2FF` | `#1450D8` | Bright blue: links, focus ring, active marker, success, timers, the challenge bar. Text-safe on paper. |
+| `accent-fill` | `#5B93FF` | `#1450D8` | Primary button / strong badge fill. |
+| `on-accent` | `#000000` | `#FFFFFF` | Text on `accent-fill`. Dark mode puts black text on bright blue (keeps the fill bright instead of a muddy mid-blue). |
+| `deep` | `#0B2C86` | `#0B2C86` | Deep blue: course cover fallback, text selection. White on it. |
+| `danger` | `#FF7A6E` | `#B3261E` | Errors, destructive actions, suspended accounts. Never decoration. |
+
+Computed WCAG ratios (both modes, all >= AA):
+
+| Pair | Dark | Light |
 |---|---|---|
-| `bezel` | `#1E2630` | Instrument chrome: top bars, admin sidebar. Slate-blue, visibly not black. |
-| `bezel-2` | `#2B3541` | Raised/hover surface on chrome. |
-| `paper` | `#EEF1F0` | Workspace background. Cool grey-green of an instrument face. |
-| `surface` | `#FBFCFC` | Panels, inputs, tables. |
-| `ink` | `#1B2733` | Text, focus outline on light surfaces. |
-| `signal` | `#F5C400` | Channel-1 yellow. Primary action fill, the trace, focus on chrome. Text on it is always `ink`. |
+| ink on paper | 21.0 | 21.0 |
+| ink-2 on paper / on raised | 8.3 / 7.3 | 7.0 / 6.3 |
+| accent on paper / on raised | 8.3 / 7.3 | 6.6 / 6.0 |
+| on-accent on accent-fill | 7.1 | 6.6 |
+| danger on paper / on raised | 8.3 / 7.3 | 6.5 / 5.9 |
+| white on deep | 12.2 | 12.2 |
+| line-strong on paper (control borders, 3:1 rule) | 3.9 | 4.5 |
 
-Supporting tokens: `ink-2 #4A5866` (secondary text, 6.4:1 on paper), `line #C9D1D3` (hairlines),
-`line-strong #9AA6AB`, `ch2 #0A7A86` cyan, `ch3 #C2307F` magenta, `ch4 #3463CF` blue (oscilloscope
-channels 2-4: used ONLY to tell data series and challenge categories apart), `ok #1C7F4E`,
-`fault #C1352A`, `warn-ink #8A6A00` (yellow is unreadable as text on light; use this for warning text).
+**Status colours.** Success is blue, not green: a correct flag is the accent doing its normal
+job ("this is the state you were aiming for"), and adding green would make a fourth hue. The
+success message also carries a check icon and words, so it never depends on colour. Errors use one
+restrained red (`danger`), always paired with text that says what to do next. There is no
+warning yellow: warnings are neutral inset notes (`raised` + `line-strong`) with a warning icon.
 
-Channel colors are assigned to categories by stable order (`categoryChannel(index)`), so "Web" is
-the same color on the challenge board, the scoreboard legend and the admin table.
+**Categories are not colour-coded.** A category is an icon + its name (`CategoryLabel`), all in
+ink. The icon is chosen from the name (`categoryIcon`, keyword match: web, crypto, pwn, reverse,
+forensics, network, osint, stego, hardware, misc; anything else gets a folder). There is no
+category colour column in the DB and no colour picker in the admin.
 
-### Type
+### 3.2 Type
 
-- **Display: Bai Jamjuree** 600/700 (Cadson Demak, Thai + Latin). Squared, engineered terminals:
-  reads as technical without the esports look. Headings, wordmark, big numbers.
-- **Text/UI: IBM Plex Sans Thai** 400/500/600. IBM's engineering lineage, excellent Thai
-  shaping and loops, pairs with Plex Mono.
-- **Mono: IBM Plex Mono** 400/500. Only for strings a machine reads: flags, answers, code,
-  object keys, event join codes. Never for labels, nav or headings.
+- **Display: Bai Jamjuree** 600/700 (Cadson Demak, Thai + Latin). Squared terminals read as
+  engineered without the esports look. Page titles, big numbers (scores, ranks, timer), wordmark.
+  Reconsidered and kept: its squared shapes suit a console better than a rounder Thai display
+  face, and Chakra Petch (the obvious "cyber" choice) is overused.
+- **Text/UI: IBM Plex Sans Thai** 400/500/600. Loopless modern Thai, pairs with Plex Mono.
+- **Mono: IBM Plex Mono** 400/500. Only flags, answers, code, file names, join codes. Never
+  for labels, nav, headings or small data.
 
 Scale (major third, 16px base). Thai needs taller lines than Latin.
 
 | Token | Size / line-height | Use |
 |---|---|---|
-| `text-xs` | 12.8 / 1.6 | table meta, badges |
-| `text-sm` | 14 / 1.65 | secondary UI, table cells |
+| `text-xs` | 12.8 / 1.6 | badges, table meta |
+| `text-sm` | 14 / 1.65 | secondary UI, table cells, nav |
 | `text-base` | 16 / 1.75 | body, inputs |
-| `text-lg` | 20 / 1.5 | panel titles |
-| `text-xl` | 25 / 1.35 | page titles (Bai Jamjuree 600) |
-| `text-2xl` | 31 / 1.3 | section display |
-| `text-3xl` | 39 / 1.2 | hero |
-| `text-4xl` | 49 / 1.15 | hero on wide screens, scoreboard rank |
+| `text-lg` | 20 / 1.5 | panel titles, row scores |
+| `text-xl` | 25 / 1.35 | page titles on phones |
+| `text-2xl` | 31 / 1.3 | page titles, stat values |
+| `text-3xl` | 39 / 1.2 | hero on phones |
+| `text-4xl` | 49 / 1.15 | hero |
 
-Rules: no all-caps anywhere (Thai has no case; Latin labels use sentence case); never
-letter-space Thai; scores, timers and ranks use `tabular-nums`; body measure max ~70 Thai
-characters (`max-w-prose` = 40rem).
+Rules: no all-caps anywhere (Thai has no case; Latin labels are sentence case); no eyebrow
+labels above headings; never letter-space Thai; scores, timers and ranks use `tabular-nums`;
+body measure max ~70 Thai characters (`max-w-prose`). Hierarchy comes from size and weight
+steps, not from colour: a page has one display-face title, panels have `text-lg` titles,
+everything else is the text face.
 
-### Layout
+### 3.3 Layout
 
 - 4px spacing grid. Page gutters 16px mobile, 24px tablet, 32px desktop. Content max 72rem.
 - Left-aligned everywhere. Only empty states center their content.
-- Hierarchy through radius, not one radius for all: tag 2px, control 4px, panel 6px, dialog 10px.
-- Depth through 1px borders. Shadows only on things that float (dialog, toast, drawer).
+- Structure is drawn with 1px rules (`line`). Panels are ruled regions on the same black/white,
+  not lifted cards: no shadow, no fill difference. Radius stays small and still has hierarchy:
+  tag 2px, control 3px, panel 4px, dialog 6px.
+- Shadows only on things that float (dialog, toast, drawer), and only in light mode where they
+  read; in dark mode floating things get a `line-strong` border instead.
+- Shell chrome is the page colour. The header is separated by one rule, not a coloured bar.
 
 ```
-PUBLIC                                   PLAYER                                   ADMIN
-+--------------------------------------+ +--------------------------------------+ +-----+--------------------------------+
-| bezel: CoE CTF   งานแข่ง คอร์ส  [เข้าสู่ระบบ] | | bezel: CoE CTF  การแข่งขัน คอร์ส อันดับ  [me]| |bezel| page title          [action] |
-+--------------------------------------+ +--------------------------------------+ | nav +--------------------------------+
-| headline (left, 2 lines)             | | page title                            | | ▔▔╗ | panel ----------------------+  |
-| ┌ channel 1: event A  ▁▁▔▔▔▔▔▔▁▁▁    | | +----------------+ +-----------------+| |     | table                        |  |
-| ├ channel 2: event B  ▁▁▁▁▔▔▔▔▔▔▁    | | | panel          | | panel           || | [≡] |                              |  |
-| └ now ------------------|            | | +----------------+ +-----------------+| |     +------------------------------+  |
-| short body + primary button          | |                                       | | rail collapses to 64px icons         |
-+--------------------------------------+ +--------------------------------------+ +-----+--------------------------------+
+PLAYER (dark)                                        ADMIN
++---------------------------------------------------+ +---------+---------------------------------+
+| ⚑ CoE CTF   หน้าหลัก  การแข่งขัน  คอร์ส   [◐] me  | | ⚑ CoE   | page title             [action] |
+|             ‾‾‾‾‾‾‾‾ (2px blue under active)       | |         |---------------------------------|
++---------------------------------------------------+ | ▌แดชบอร์ด| panel title ------------------- |
+| page title (display 31px)                         | |  การแข่ง | row                             |
+|                                                   | |  ทีม     | row                             |
+| ┌ Web ─────────────── 1/3 ┐ ┌ Crypto ─────── 0/2 ┐ | |         |                                 |
+| ▌ challenge name    100   │ ▌ challenge     200  │ | | [◐] [≡] |                                 |
+| │ solved name   ✓ 50      │ ▌ challenge     300  │ | +---------+---------------------------------+
++---------------------------------------------------+   ▌ = blue bar: you are here / still to do
 ```
 
-### The one bold thing: the trace
+### 3.4 The one bold thing: the blue bar
 
-A 2px logic-level line in `signal` yellow: low, a sharp rising edge, high, falling edge.
+A short vertical (or, in the top nav, horizontal) 2-3px bar in `accent` means "here" or "still
+open". It is the only graphic device and it is used consistently:
 
-1. **Public hero**: the event calendar drawn as logic-analyzer channels. Each event is a channel;
-   the line is high while registration is open (thin) and while the competition runs (thick).
-   A vertical "now" cursor crosses all channels. It is real data, not decoration.
-2. **Active navigation**: the active item shows a short high step on its leading edge instead of a
-   filled pill.
+1. **Challenge rows**: unsolved challenges carry the bar on their left edge. Solved rows get a
+   grey bar and a blue "แก้แล้ว" badge, so the board shows at a glance what is left.
+2. **Navigation**: active item in the top nav (bar under), admin sidebar and course outline
+   (bar on the left).
+3. **Landing schedule**: each event's competition window is a blue bar on a 28-day axis
+   (registration is an outlined bar), with a thin `ink` line for "now". Real data, not decoration.
 
-Nothing else is decorated. No background grids, no glows, no gradients, no glass.
+Nothing else is decorated. No glows, no gradients, no glass, no background grids, no blinking cursor.
 
-### Motion
+### 3.5 Motion
 
 - State changes 120ms ease-out (hover, press, toggle). Overlays 180ms (dialog, drawer, toast).
-- One orchestrated moment only: the hero traces draw left to right once on load (900ms).
-- No entrance animations on sections, no hover lift on panels.
-- `prefers-reduced-motion: reduce`: all transitions off; traces render fully drawn.
+- No page-load orchestration, no entrance animations on sections, no hover lift.
+- `prefers-reduced-motion: reduce`: all transitions and animations off.
 
-### Thai copy voice
+### 3.6 Thai copy voice
 
 - Plain and direct, neutral register. No ครับ/ค่ะ in interface text; no "ขออภัย".
 - Buttons start with a verb and say what happens: ส่งคำตอบ, สร้างทีม, บันทึก, เข้าสู่ระบบ, ลบโจทย์.
@@ -121,54 +154,63 @@ Nothing else is decorated. No background grids, no glows, no gradients, no glass
   "โจทย์", scoreboard is "ตารางคะแนน", team is "ทีม", event is "การแข่งขัน".
 - Dates: Thai locale with Buddhist year, `th-TH` (26 พ.ย. 2569 14:00). Arabic digits.
 
-## 4. Critique of the plan against generic defaults (second pass)
+## 4. Review of the plan against generic defaults (second pass)
 
 | First idea | Why it is a default | Revision |
 |---|---|---|
-| Whole app dark slate with yellow accent | "Near-black + one bright accent" is the generic tech look, and long Thai reading on dark is tiring. | Light `paper` workspace; dark is only chrome (`bezel`), like an instrument's housing around its screen. |
-| Chakra Petch for headings | The go-to "cyber" Thai face, used by half the gaming/esports sites in Thailand. | Bai Jamjuree: still engineered, calmer, better at long Thai headings. |
-| Faint grid / blueprint background | Tech wallpaper that says nothing about the content. | Cut. Flat `paper`. The trace is the only graphic. |
-| Mono for small labels and nav | Listed tell; also Plex Mono has no Thai, labels would fall back badly. | Mono only for machine strings (flags, codes, keys). |
-| Challenges as a grid of identical rounded cards | SaaS card kit. | Guidance for slices: rows grouped by category, channel-color stripe on the left, state as a badge. Panels are for grouping, not for every item. |
-| Numbered 01/02/03 section markers on the landing | Only valid for real sequences. | Numbers only where content is a sequence: course pages, scoreboard rank. |
-| Chamfered corner on every panel to look "hardware" | Decoration. Remove one accessory. | Cut. |
-| Category colors picked per page | Inconsistent and unreadable as a code. | Fixed channel mapping shared by every view. |
-
-Checks (computed WCAG ratios): signal fill with ink text 9.2:1; ink on paper 13.3:1; ink-2 on paper 6.4:1;
-signal on bezel 9.3:1 (focus ring on chrome); every channel and status color is >= 4.5:1 on surface. Yellow is never used as text on light surfaces.
+| Dark panels as `#111` cards on a `#0B0B0B` page | Tinted near-black + lifted cards is the stock AI dark mode. | Page and panels are both true `#000`; regions are drawn by `#2E2E2E` rules. The single grey fill (`#141414`) is reserved for hover/inset, never for containers. |
+| One electric blue (`#3B82F6`-ish) for everything, with a soft glow on focus | "Near-black + single neon accent" tell; Tailwind blue-500 is the default blue. | Two deliberate blues: a bright text-safe `#6EA2FF` and a deep `#0B2C86` for large fills. No glow; focus is a solid 2px ring. |
+| White text on a mid-blue primary button in dark mode | Mid-blue on black looks muddy and is the SaaS default button. | Bright blue fill with black text in dark (7.1:1). Light mode keeps white on `#1450D8`. |
+| Green for correct flag, yellow for warnings | Adds hues the owner excluded and makes status the loudest thing on the page. | Success = blue + check icon + words; warnings are neutral notes with an icon; red only for errors. |
+| Category colours kept but re-mapped to blue shades | Shades of one blue are not distinguishable and still read as a colour code. | Icon + name, all ink. |
+| Small mono labels for metadata (points, solves, timestamps) | Listed tell; Plex Mono has no Thai. | Mono only for machine strings. Numbers use the display face with tabular figures. |
+| Terminal prompt `>` / blinking cursor in the wordmark and hero | Hacker-movie cliche. | Wordmark is a filled Phosphor flag + "CoE CTF". The hero is plain type and the real schedule. |
+| Dark-only theme | Long Thai reading on black is tiring for some; owner asked for both. | Light mode is a first-class inversion, default follows the OS, toggle in every shell. |
+| A dark band for the landing schedule (the v1 "instrument screen") | Section-colour banding is template chrome. | The schedule sits on the page colour, ruled off above and below. |
 
 ## 5. Tokens in code
 
-Tailwind v4 CSS-first theme in `apps/web/src/app/globals.css` (`@theme`). Use the utilities, never
-raw hex: `bg-paper bg-surface bg-bezel bg-bezel-2 text-ink text-ink-2 border-line bg-signal
-text-ch2 bg-ch3/10 text-ok text-fault text-warn-ink`, `font-display font-sans font-mono`,
-`rounded-tag rounded-control rounded-panel rounded-dialog`.
+Tailwind v4 theme in `apps/web/src/app/globals.css`. The `@theme` block declares the light
+values; dark values override the same CSS variables under `:root[data-theme="dark"]` and under
+`@media (prefers-color-scheme: dark)` when no explicit light choice is set. Use the utilities,
+never raw hex: `bg-paper bg-surface bg-raised border-line border-line-strong text-ink text-ink-2
+text-accent bg-accent-fill text-on-accent bg-deep text-danger`, `font-display font-sans font-mono`,
+`rounded-tag rounded-control rounded-panel rounded-dialog`. Opacity modifiers work (`bg-accent/10`).
+
+**Theme switching.** Cookie `theme` = `light` | `dark` (absent = follow the OS). The root layout
+reads it on the server and sets `data-theme` on `<html>`, so the first paint is already right (no
+flash). `ThemeToggle` (`components/shells/theme-toggle.tsx`) flips the effective theme, writes the
+cookie (1 year) and sets `data-theme` without a reload.
 
 ## 6. Components (`apps/web/src/components/ui`)
 
 | Component | Notes |
 |---|---|
-| `Button` | `variant`: primary (signal fill) / secondary (outline) / ghost / danger. `size`: sm / md. `loading`. Renders `<a>` when given `href`. |
+| `Button` | `variant`: primary (accent fill) / secondary (outline) / ghost / danger (red outline). `size`: sm / md. `loading`. `ButtonLink` for links. |
 | `Input`, `Select`, `Textarea` | Native elements, 40px min height (44px touch on mobile), `aria-invalid` styling. |
 | `FormField` | Label + hint + error. Wires `id`, `aria-describedby`, `aria-invalid` into its single child. |
-| `Badge` | `tone`: neutral / signal / ok / fault / warn / ch2 / ch3 / ch4. Rectangular 2px tag like a silkscreen label. |
-| `Panel` | Optional `title` + `actions` header separated by a rule. Not a card: no shadow. |
+| `Badge` | `tone`: neutral (grey outline, metadata) / outline (ink outline, emphasised metadata) / inverse (ink fill) / accent (blue outline: positive state) / strong (blue fill: live, mine) / danger. |
+| `CategoryLabel`, `categoryIcon(name)` | Category icon + name. The only way to show a category. |
+| `Panel` | Optional `title` + `actions` header separated by a rule. Ruled region, no shadow. |
+| `Note` | Inset message: `tone` neutral / ok (blue, success) / fault (red, error) / warn (neutral + warning icon). |
 | `Table` | `Table, THead, TBody, Tr, Th, Td`. Horizontal scroll on narrow screens; `numeric` cells right-aligned tabular. |
 | `Dialog` | Native `<dialog>` (`showModal`): focus trap, Esc, backdrop for free. |
-| `Toast` | `ToastProvider` + `useToast()`, `aria-live="polite"`, 5s auto-dismiss. |
+| `Toast` | `ToastProvider` + `useToast()`, `aria-live="polite"`, 5s auto-dismiss. Tones `ok` (blue bar) / `fault` (red bar) / `neutral`. |
 | `Tabs` | WAI-ARIA tabs, arrow-key navigation. |
 | `EmptyState` | Title + one sentence + one action. |
 | `Pagination` | Link-based (`hrefFor(page)`), works without JS. |
-| `Trace` | The signature logic-level line. Use only in the places listed in section 3. |
 
 ## 7. Shells
 
-- `PublicShell` (`app/(public)/layout.tsx`): bezel top bar, footer. Demo: `/`.
-- `PlayerShell` (`app/(app)/layout.tsx`): bezel top bar with nav, mobile disclosure menu, user
-  menu with sign-out. Requires a session. Demo: `/home`.
-- `AdminShell` (`app/(admin)/admin/layout.tsx`): left sidebar, collapses to a 64px icon rail
-  (remembered per browser), off-canvas drawer under 1024px. Requires role `admin`. Demo: `/admin`
-  (also the component gallery).
+- `PublicShell` (`app/(public)/layout.tsx`): header with one bottom rule, footer. Demo: `/`.
+- `PlayerShell` (`app/(app)/layout.tsx`, `app/(account)/layout.tsx`): header with nav (blue bar
+  under the active item), mobile disclosure menu, user link, theme toggle, sign-out.
+- `AdminShell` (`app/(admin)/admin/layout.tsx`): left sidebar ruled off from the content,
+  collapses to a 64px icon rail (remembered per browser), off-canvas drawer under 1024px.
+  Demo: `/admin` (also the component gallery).
 
-Quality floor every page must keep: works at 360px wide, visible `:focus-visible` outline
-(ink on light, signal on chrome), all interactive targets >= 40px, reduced motion respected.
+All three carry `ThemeToggle`.
+
+Quality floor every page must keep: works at 360px wide with no horizontal scroll, visible
+`:focus-visible` ring (2px `accent`, offset 2px) in both modes, interactive targets >= 40px,
+reduced motion respected, AA contrast in both modes.

@@ -62,10 +62,10 @@ export function ChallengeFiles({ challengeId, files }: { challengeId: string; fi
                 <Td numeric className="whitespace-nowrap">{formatSize(f.size)}</Td>
                 <Td className="whitespace-nowrap text-ink-2">{formatDateTime(f.createdAt)}</Td>
                 <Td className="text-right whitespace-nowrap">
-                  <a href={`/api/challenge-files/${f.id}/download`} className="inline-grid size-9 place-items-center rounded-control text-ink hover:bg-ink/6" aria-label={`ดาวน์โหลด ${f.fileName}`}>
+                  <a href={`/api/challenge-files/${f.id}/download`} className="inline-grid size-9 place-items-center rounded-control text-ink hover:bg-raised" aria-label={`ดาวน์โหลด ${f.fileName}`}>
                     <DownloadSimple size={18} />
                   </a>
-                  <Button size="sm" variant="ghost" className="text-fault" onClick={() => setTarget(f)}>ลบ</Button>
+                  <Button size="sm" variant="ghost" className="text-danger" onClick={() => setTarget(f)}>ลบ</Button>
                 </Td>
               </Tr>
             ))}
@@ -73,7 +73,7 @@ export function ChallengeFiles({ challengeId, files }: { challengeId: string; fi
         </Table>
       )}
       <form onSubmit={upload} className="flex flex-col gap-2 border-t border-line p-4 sm:flex-row sm:items-center sm:px-5">
-        <Input name="files" type="file" multiple aria-label="เลือกไฟล์โจทย์" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-paper file:px-3 file:py-1 sm:flex-1" />
+        <Input name="files" type="file" multiple aria-label="เลือกไฟล์โจทย์" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1 sm:flex-1" />
         <Button type="submit" variant="secondary" loading={busy}>อัปโหลดไฟล์</Button>
       </form>
       <Dialog

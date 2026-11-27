@@ -53,9 +53,9 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
                   </Link>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="ch2">{c.type.name}</Badge>
+                      <Badge>{c.type.name}</Badge>
                       {c.level && <Badge>{c.level}</Badge>}
-                      {done && <Badge tone="ok">เรียนจบแล้ว</Badge>}
+                      {done && <Badge tone="accent">เรียนจบแล้ว</Badge>}
                     </div>
                     <h2 className="mt-1.5 font-display text-lg font-semibold">
                       <Link href={`/courses/${c.id}`} className="hover:underline">{c.name}</Link>
@@ -66,7 +66,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
                     </p>
                     {c.enrolled && (
                       <div className="mt-2 flex max-w-xs items-center gap-2">
-                        <Meter value={percent(c.earnedExp, c.totalExp)} label={`ความคืบหน้า ${c.name}`} tone={done ? "ok" : "ink"} className="flex-1" />
+                        <Meter value={percent(c.earnedExp, c.totalExp)} label={`ความคืบหน้า ${c.name}`} tone={done ? "accent" : "ink"} className="flex-1" />
                         <span className="text-xs text-ink-2 tabular-nums">{Math.round(percent(c.earnedExp, c.totalExp))}%</span>
                       </div>
                     )}

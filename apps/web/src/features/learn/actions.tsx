@@ -142,7 +142,7 @@ export function HintButton({ courseId, page }: { courseId: string; page: number 
   }
   if (hint !== null)
     return (
-      <div className="rounded-control border border-line bg-paper px-4 py-3">
+      <div className="rounded-control border border-line bg-raised px-4 py-3">
         <p className="text-xs font-medium text-ink-2">คำใบ้</p>
         {/* Rendered as text, never HTML (B5). */}
         <p className="mt-1 whitespace-pre-wrap">{hint}</p>

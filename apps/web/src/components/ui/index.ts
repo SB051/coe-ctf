@@ -1,4 +1,4 @@
-export { Badge, categoryChannel, channelFill, type BadgeTone } from "./badge";
+export { Badge, type BadgeTone } from "./badge";
 export { Button, ButtonLink, buttonClass } from "./button";
 export { Dialog } from "./dialog";
 export { EmptyState } from "./empty-state";
@@ -8,4 +8,5 @@ export { Panel } from "./panel";
 export { Table, TBody, Td, Th, THead, Tr } from "./table";
 export { Tabs } from "./tabs";
 export { ToastProvider, useToast } from "./toast";
-export { Trace, TraceStep, traceLevels, type TracePoint } from "./trace";
+export { CategoryLabel, categoryIcon } from "./category";
+export { Note } from "./note";

@@ -25,7 +25,7 @@ export default async function PublicScoreboards() {
               const s = eventStatus(e.phase);
               return (
                 <li key={e.id}>
-                  <Link href={`/scoreboard/${e.id}`} className="flex flex-wrap items-center gap-3 px-4 py-4 hover:bg-paper/60 sm:px-5">
+                  <Link href={`/scoreboard/${e.id}`} className="flex flex-wrap items-center gap-3 px-4 py-4 hover:bg-raised sm:px-5">
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{e.name}</span>
                       <span className="text-sm text-ink-2">แข่ง {formatDateTime(e.startedAt)} ถึง {formatDateTime(e.endedAt)}</span>

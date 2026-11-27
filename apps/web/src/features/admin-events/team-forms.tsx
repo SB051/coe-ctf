@@ -72,7 +72,7 @@ export function TeamEditor({ team }: { team: TeamRow }) {
   return (
     <div className="flex flex-col gap-6">
       {deleted && (
-        <p role="note" className="rounded-control border border-warn-ink/40 bg-signal/15 px-3 py-2 text-sm text-warn-ink">
+        <p role="note" className="rounded-control border border-line-strong bg-raised px-3 py-2 text-sm text-ink">
           ทีมนี้ถูกลบ จึงไม่แสดงในตารางคะแนน กู้คืนเพื่อให้กลับมาแสดง
         </p>
       )}
@@ -82,7 +82,7 @@ export function TeamEditor({ team }: { team: TeamRow }) {
           deleted ? (
             <Button size="sm" variant="secondary" loading={busy} onClick={() => run(t.recover.post(), "กู้คืนทีมแล้ว")}>กู้คืนทีม</Button>
           ) : (
-            <Button size="sm" variant="ghost" className="text-fault" onClick={() => setConfirm("delete")}>ลบทีม</Button>
+            <Button size="sm" variant="ghost" className="text-danger" onClick={() => setConfirm("delete")}>ลบทีม</Button>
           )
         }
       >
@@ -119,13 +119,13 @@ export function TeamEditor({ team }: { team: TeamRow }) {
               {team.members.map((m) => (
                 <Tr key={m.userId}>
                   <Td className="font-medium">
-                    {userLabel(m.user)} {m.userId === team.createdById && <Badge tone="ch2">หัวหน้าทีม</Badge>}
+                    {userLabel(m.user)} {m.userId === team.createdById && <Badge tone="outline">หัวหน้าทีม</Badge>}
                   </Td>
                   <Td className="text-ink-2">{m.user.username ?? m.user.email}</Td>
                   <Td className="whitespace-nowrap">{formatDateTime(m.joinedAt)}</Td>
                   <Td className="text-right">
                     {m.userId !== team.createdById && (
-                      <Button size="sm" variant="ghost" className="text-fault" disabled={busy} onClick={() => run(t.members({ userId: m.userId }).delete(), "นำสมาชิกออกแล้ว")}>
+                      <Button size="sm" variant="ghost" className="text-danger" disabled={busy} onClick={() => run(t.members({ userId: m.userId }).delete(), "นำสมาชิกออกแล้ว")}>
                         นำออก
                       </Button>
                     )}
@@ -176,7 +176,7 @@ export function DeleteTxButton({ eventId, txId, who }: { eventId: string; txId: 
 
   return (
     <>
-      <Button size="sm" variant="ghost" className="text-fault" onClick={() => setOpen(true)}>ลบ</Button>
+      <Button size="sm" variant="ghost" className="text-danger" onClick={() => setOpen(true)}>ลบ</Button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

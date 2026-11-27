@@ -30,7 +30,7 @@ export function MediaUpload() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="เลือกรูปภาพ" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-paper file:px-3 file:py-1 sm:w-80" />
+      <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="เลือกรูปภาพ" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1 sm:w-80" />
       <Button type="submit" loading={busy}>อัปโหลดรูปภาพ</Button>
     </form>
   );

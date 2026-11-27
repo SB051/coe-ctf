@@ -21,7 +21,7 @@ export default async function OrganizationPage() {
             <div className="min-w-0">
               <p className="font-medium break-words">{org.name}</p>
               {org.description && <p className="text-sm text-ink-2">{org.description}</p>}
-              {!org.active && <p className="text-sm text-warn-ink">สังกัดนี้ปิดใช้งานแล้ว เลือกสังกัดใหม่ได้ด้านล่าง</p>}
+              {!org.active && <p className="text-sm text-ink">สังกัดนี้ปิดใช้งานแล้ว เลือกสังกัดใหม่ได้ด้านล่าง</p>}
             </div>
           </div>
         ) : (

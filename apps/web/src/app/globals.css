@@ -1,29 +1,25 @@
 @import "tailwindcss";
 
-/* Tokens: see /DESIGN.md. Use these utilities; never raw hex in components. */
+/* Tokens: see /DESIGN.md section 5. Use these utilities; never raw hex in components. */
+/* Light values here; dark overrides the same variables below. */
 @theme {
-  --color-bezel: #1e2630;
-  --color-bezel-2: #2b3541;
-  --color-paper: #eef1f0;
-  --color-surface: #fbfcfc;
-  --color-ink: #1b2733;
-  --color-ink-2: #4a5866;
-  --color-line: #c9d1d3;
-  --color-line-strong: #9aa6ab;
-  --color-chrome-ink: #dfe5e8;
-  --color-chrome-ink-2: #9aa6ab;
-  --color-signal: #f5c400;
-  --color-ch2: #0a7a86;
-  --color-ch3: #c2307f;
-  --color-ch4: #3463cf;
-  --color-ok: #1c7f4e;
-  --color-fault: #c1352a;
-  --color-warn-ink: #8a6a00;
+  --color-paper: #ffffff;
+  --color-surface: #ffffff;
+  --color-raised: #f3f3f3;
+  --color-line: #e0e0e0;
+  --color-line-strong: #767676;
+  --color-ink: #000000;
+  --color-ink-2: #595959;
+  --color-accent: #1450d8;
+  --color-accent-fill: #1450d8;
+  --color-on-accent: #ffffff;
+  --color-deep: #0b2c86;
+  --color-danger: #b3261e;
 
   --radius-tag: 2px;
-  --radius-control: 4px;
-  --radius-panel: 6px;
-  --radius-dialog: 10px;
+  --radius-control: 3px;
+  --radius-panel: 4px;
+  --radius-dialog: 6px;
 
   /* Major third on 16px; Thai-friendly line heights */
   --text-xs: 0.8rem;
@@ -52,6 +48,44 @@
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
+:root {
+  --float-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.35);
+  color-scheme: light;
+}
+/* Dark: explicit cookie choice, or the OS preference when no choice was made. */
+:root[data-theme="dark"] {
+  --color-paper: #000000;
+  --color-surface: #000000;
+  --color-raised: #141414;
+  --color-line: #2e2e2e;
+  --color-line-strong: #6b6b6b;
+  --color-ink: #ffffff;
+  --color-ink-2: #a3a3a3;
+  --color-accent: #6ea2ff;
+  --color-accent-fill: #5b93ff;
+  --color-on-accent: #000000;
+  --color-danger: #ff7a6e;
+  --float-shadow: none;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-paper: #000000;
+    --color-surface: #000000;
+    --color-raised: #141414;
+    --color-line: #2e2e2e;
+    --color-line-strong: #6b6b6b;
+    --color-ink: #ffffff;
+    --color-ink-2: #a3a3a3;
+    --color-accent: #6ea2ff;
+    --color-accent-fill: #5b93ff;
+    --color-on-accent: #000000;
+    --color-danger: #ff7a6e;
+    --float-shadow: none;
+    color-scheme: dark;
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -62,33 +96,16 @@
     font-family: var(--font-sans);
   }
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-  .chrome :focus-visible {
-    outline-color: var(--color-signal);
-  }
   ::selection {
-    background: var(--color-signal);
-    color: var(--color-ink);
+    background: var(--color-deep);
+    color: #ffffff;
   }
   dialog::backdrop {
-    background: rgb(30 38 48 / 0.55);
+    background: rgb(0 0 0 / 0.6);
   }
-}
-
-/* The one orchestrated motion: traces draw once. */
-@keyframes trace-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.trace-draw {
-  stroke-dasharray: 1;
-  animation: trace-draw 900ms var(--ease-snap) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -99,5 +116,24 @@
     animation-delay: 0s !important;
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ThemeToggle icon: show the mode you would switch to. */
+.theme-dark-only {
+  display: none;
+}
+:root[data-theme="dark"] .theme-dark-only {
+  display: block;
+}
+:root[data-theme="dark"] .theme-light-only {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-dark-only {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .theme-light-only {
+    display: none;
   }
 }

@@ -73,7 +73,7 @@ export function TeamLobby({ event, canChange }: { event: EventDetail; canChange:
                 <div className="min-w-0 flex-1 basis-60">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {t.name}
-                    {mine && <Badge tone="signal">ทีมของฉัน</Badge>}
+                    {mine && <Badge tone="strong">ทีมของฉัน</Badge>}
                     <span className="text-sm font-normal text-ink-2 tabular-nums">{t.members.length}/{event.teamSizeLimit} คน</span>
                   </p>
                   <p className="text-sm text-ink-2">{t.members.map((m) => m.name).join(", ")}</p>
@@ -134,7 +134,7 @@ export function TeamLobby({ event, canChange }: { event: EventDetail; canChange:
             </FormField>
           </form>
         ) : (
-          error && <p role="alert" className="text-sm text-fault">{error}</p>
+          error && <p role="alert" className="text-sm text-danger">{error}</p>
         )}
       </Dialog>
     </>

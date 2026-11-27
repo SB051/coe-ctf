@@ -18,7 +18,7 @@ export function SignOutButton({ className, compact }: { className?: string; comp
         router.replace("/login");
         router.refresh();
       }}
-      className={cn("flex h-10 items-center gap-2 rounded-control px-3 text-sm text-chrome-ink-2 hover:bg-bezel-2 hover:text-chrome-ink disabled:opacity-60", className)}
+      className={cn("flex h-10 items-center gap-2 rounded-control px-3 text-sm text-ink-2 hover:bg-raised hover:text-ink disabled:opacity-60", className)}
     >
       <SignOut size={18} />
       <span className={compact ? "sr-only" : undefined}>ออกจากระบบ</span>

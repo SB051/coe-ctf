@@ -13,7 +13,7 @@ type Item = {
   challenge: { id: string; name: string } | null;
 };
 
-const iconBtn = "grid size-10 place-items-center rounded-control text-ink-2 hover:bg-ink/6 hover:text-ink disabled:opacity-30 disabled:pointer-events-none";
+const iconBtn = "grid size-10 place-items-center rounded-control text-ink-2 hover:bg-raised hover:text-ink disabled:opacity-30 disabled:pointer-events-none";
 
 export function ContentList({ courseId, items: initial }: { courseId: string; items: Item[] }) {
   const router = useRouter();
@@ -91,7 +91,7 @@ export function ContentList({ courseId, items: initial }: { courseId: string; it
             className={cn(
               "flex items-start gap-2 px-2 py-3 sm:gap-3 sm:px-4",
               dragFrom === i && "opacity-50",
-              dragOver === i && dragFrom !== i && "bg-signal/10",
+              dragOver === i && dragFrom !== i && "bg-accent/10",
             )}
           >
             <span aria-hidden className="hidden h-10 cursor-grab items-center text-ink-2 sm:flex" title="ลากเพื่อจัดลำดับ">
@@ -100,7 +100,7 @@ export function ContentList({ courseId, items: initial }: { courseId: string; it
             <span className="w-7 shrink-0 pt-2 text-right font-display text-lg font-semibold tabular-nums">{i + 1}</span>
             <div className="min-w-0 flex-1 pt-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={item.type === "question" ? "ch3" : "ch2"}>{item.type === "question" ? "คำถาม" : "บทเรียน"}</Badge>
+                <Badge tone={item.type === "question" ? "outline" : "neutral"}>{item.type === "question" ? "คำถาม" : "บทเรียน"}</Badge>
                 <Badge>{item.exp} EXP</Badge>
               </div>
               <p className="mt-1 font-medium break-words">{item.header}</p>
@@ -117,7 +117,7 @@ export function ContentList({ courseId, items: initial }: { courseId: string; it
               <Link href={`/admin/courses/${courseId}/contents/${item.id}/edit`} className={iconBtn} aria-label={`แก้ไข "${item.header}"`}>
                 <PencilSimple size={18} />
               </Link>
-              <button type="button" className={cn(iconBtn, "hover:text-fault")} aria-label={`ลบ "${item.header}"`} onClick={() => setToDelete(item)}>
+              <button type="button" className={cn(iconBtn, "hover:text-danger")} aria-label={`ลบ "${item.header}"`} onClick={() => setToDelete(item)}>
                 <Trash size={18} />
               </button>
             </div>

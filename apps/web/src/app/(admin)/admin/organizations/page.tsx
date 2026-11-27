@@ -41,9 +41,9 @@ export default async function OrganizationsPage({ searchParams }: { searchParams
                     <div className="flex items-center gap-3">
                       {o.logoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element -- signed MinIO URL behind a redirect
-                        <img src={o.logoUrl} alt="" loading="lazy" className="size-10 shrink-0 rounded-tag border border-line bg-paper object-contain" />
+                        <img src={o.logoUrl} alt="" loading="lazy" className="size-10 shrink-0 rounded-tag border border-line bg-raised object-contain" />
                       ) : (
-                        <span className="grid size-10 shrink-0 place-items-center rounded-tag border border-line bg-paper font-display text-ink-2" aria-hidden>{o.name.slice(0, 1)}</span>
+                        <span className="grid size-10 shrink-0 place-items-center rounded-tag border border-line bg-raised font-display text-ink-2" aria-hidden>{o.name.slice(0, 1)}</span>
                       )}
                       <div className="min-w-0">
                         <Link href={`/admin/organizations/${o.id}`} className="font-medium underline-offset-4 hover:underline">{o.name}</Link>

@@ -68,7 +68,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                       <Td className="tabular-nums">{u.phoneNumber || "-"}</Td>
                       <Td>
                         <div className="flex flex-wrap gap-1">
-                          {u.roles.map((r) => <Badge key={r} tone={r === "admin" ? "signal" : "neutral"}>{roleLabel[r]}</Badge>)}
+                          {u.roles.map((r) => <Badge key={r} tone={r === "admin" ? "strong" : "neutral"}>{roleLabel[r]}</Badge>)}
                         </div>
                       </Td>
                       <Td><Badge tone={statusTone[u.status]}>{statusLabel[u.status]}</Badge></Td>

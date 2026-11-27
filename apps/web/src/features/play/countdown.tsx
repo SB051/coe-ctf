@@ -9,5 +9,5 @@ export function Countdown({ startedAt, endedAt }: { startedAt: Date | string; en
   const start = new Date(startedAt).getTime();
   if (now < start) return <span><span className="text-base font-normal text-ink-2">เริ่มใน </span>{countdown(start - now)}</span>;
   const left = countdown(new Date(endedAt).getTime() - now);
-  return left ? <span>{left}</span> : <span className="text-fault">หมดเวลา</span>;
+  return left ? <span>{left}</span> : <span className="text-danger">หมดเวลา</span>;
 }

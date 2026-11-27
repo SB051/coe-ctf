@@ -63,7 +63,7 @@ export function TypeManager({ types }: { types: CourseType[] }) {
               <Tr key={t.id}>
                 <Td className="font-medium">{t.name}</Td>
                 <Td numeric>{t._count.courses}</Td>
-                <Td>{t.status === "active" ? <Badge tone="ok">ใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</Td>
+                <Td>{t.status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</Td>
                 <Td className="text-right whitespace-nowrap">
                   <Button size="sm" variant="ghost" onClick={() => open(t)}>แก้ไข</Button>
                   <Button size="sm" variant="ghost" onClick={() => toggle(t)}>{t.status === "active" ? "ปิดใช้งาน" : "เปิดใช้งาน"}</Button>

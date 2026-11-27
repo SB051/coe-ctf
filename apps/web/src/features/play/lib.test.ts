@@ -12,7 +12,7 @@ describe("play lib", () => {
     expect(eventStatus({ registrationOpen: true, started: false, running: false, ended: false }).label).toBe("เปิดรับสมัคร");
     expect(eventStatus({ registrationOpen: false, started: true, running: false, ended: true }).label).toBe("จบแล้ว");
   });
-  test("byCategory keeps channel index of the full category list", () => {
+  test("byCategory keeps the index of the full category list", () => {
     const g = byCategory(["Crypto", "Web"], [{ category: "Web", n: 1 }]);
     expect(g).toEqual([{ name: "Web", index: 1, items: [{ category: "Web", n: 1 }] }]);
   });

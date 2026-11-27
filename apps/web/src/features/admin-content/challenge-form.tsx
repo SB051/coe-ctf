@@ -55,7 +55,7 @@ export function ChallengeForm({ challenge, categories }: { challenge?: Challenge
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
       {errors.form && (
-        <p role="alert" className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-sm text-fault sm:col-span-2">{errors.form}</p>
+        <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger sm:col-span-2">{errors.form}</p>
       )}
       <FormField label="ชื่อโจทย์" error={errors.name} required className="sm:col-span-2">
         <Input name="name" defaultValue={challenge?.name} maxLength={256} />
@@ -93,7 +93,7 @@ export function ChallengeForm({ challenge, categories }: { challenge?: Challenge
         <Input name="challengeUrl" defaultValue={challenge?.challengeUrl} type="url" inputMode="url" className="font-mono" />
       </FormField>
       <FormField label="แนบไฟล์" hint="เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 50 MB ผู้เล่นจะได้ไฟล์เป็นการดาวน์โหลดเสมอ" className="sm:col-span-2">
-        <Input name="files" type="file" multiple className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-paper file:px-3 file:py-1" />
+        <Input name="files" type="file" multiple className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1" />
       </FormField>
       <div className="sm:col-span-2">
         <Button type="submit" loading={busy}>{challenge ? "บันทึกโจทย์" : "สร้างโจทย์"}</Button>

@@ -76,7 +76,7 @@ export function LevelEditor({ initial }: { initial: number[] }) {
           ))}
         </TBody>
       </Table>
-      {error && <p role="alert" className="text-sm text-fault">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"

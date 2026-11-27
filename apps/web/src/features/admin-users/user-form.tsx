@@ -47,7 +47,7 @@ export function UserForm({ userId, initial, organizations }: { userId?: string; 
   return (
     <form noValidate onSubmit={onSubmit} className="grid max-w-3xl gap-4 sm:grid-cols-2">
       {errors.form && (
-        <p role="alert" className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-sm text-fault sm:col-span-2">
+        <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger sm:col-span-2">
           {errors.form}
         </p>
       )}
@@ -79,17 +79,17 @@ export function UserForm({ userId, initial, organizations }: { userId?: string; 
       </FormField>
       <fieldset className="flex flex-col gap-1.5" aria-describedby={errors.roles ? "roles-error" : undefined}>
         <legend className="mb-1.5 text-sm font-medium text-ink">
-          บทบาท<span className="text-fault"> *</span>
+          บทบาท<span className="text-danger"> *</span>
         </legend>
         <div className="flex flex-wrap gap-x-5">
           {roles.map((r) => (
             <label key={r} className="flex min-h-10 items-center gap-2 text-sm">
-              <input type="checkbox" name="roles" value={r} defaultChecked={(initial?.roles ?? ["user"]).includes(r)} className="size-4 accent-ink" />
+              <input type="checkbox" name="roles" value={r} defaultChecked={(initial?.roles ?? ["user"]).includes(r)} className="size-4 accent-accent" />
               {roleLabel[r]}
             </label>
           ))}
         </div>
-        {errors.roles && <p id="roles-error" className="text-sm text-fault">{errors.roles}</p>}
+        {errors.roles && <p id="roles-error" className="text-sm text-danger">{errors.roles}</p>}
       </fieldset>
       {create && (
         <>

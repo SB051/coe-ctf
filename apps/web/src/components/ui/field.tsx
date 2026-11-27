@@ -4,8 +4,8 @@ import { cn } from "@/lib/cn";
 
 const control =
   "block w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-2/70 " +
-  "transition-colors duration-[120ms] hover:border-ink-2 focus-visible:border-ink " +
-  "aria-[invalid=true]:border-fault aria-[invalid=true]:bg-fault/4 disabled:opacity-60";
+  "transition-colors duration-[120ms] hover:border-ink-2 focus-visible:border-accent " +
+  "aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 disabled:opacity-60";
 
 /**
  * FormField hands id / required / aria-* to its control through context instead of cloning the
@@ -65,7 +65,7 @@ export function FormField({ label, hint, error, required, className, id: ownId, 
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
-        {required && <span className="text-fault"> *</span>}
+        {required && <span className="text-danger"> *</span>}
       </label>
       <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
       {hint && !error && (
@@ -74,7 +74,7 @@ export function FormField({ label, hint, error, required, className, id: ownId, 
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-fault">
+        <p id={errorId} className="text-sm text-danger">
           {error}
         </p>
       )}

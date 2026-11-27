@@ -86,7 +86,7 @@ function RankTable({ title, nameLabel, meLabel, rows, showTeam, highlight, empty
           </THead>
           <TBody>
             {rows.map((r) => (
-              <Tr key={r.id} className={cn(r.id === highlight && "bg-signal/15 hover:bg-signal/20")}>
+              <Tr key={r.id} className={cn(r.id === highlight && "bg-accent/10 shadow-[inset_3px_0_0_var(--color-accent)] hover:bg-accent/15")}>
                 <Td numeric className={cn("font-display text-lg font-semibold", r.rank > 3 && "text-ink-2")}>{r.rank}</Td>
                 <Td className="font-medium">
                   {r.name}

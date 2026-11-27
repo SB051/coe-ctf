@@ -26,7 +26,7 @@ export function CompetitorsTable({ rows, teamEvent }: { rows: CompetitorRow[]; t
               <Tr key={r.id}>
                 <Td className="font-medium">{userLabel(r.user)}</Td>
                 <Td className="text-ink-2">{r.user.username ?? r.user.email}</Td>
-                <Td><Badge tone={r.role === "contributor" ? "ch4" : "neutral"}>{roleLabel[r.role]}</Badge></Td>
+                <Td><Badge tone={r.role === "contributor" ? "outline" : "neutral"}>{roleLabel[r.role]}</Badge></Td>
                 {teamEvent && (
                   <Td>
                     {r.team ? (
@@ -69,7 +69,7 @@ export function TeamsTable({ rows, showEvent, linkable = true }: { rows: TeamRow
             </Td>
             {showEvent && <Td>{t.event.name}</Td>}
             <Td className="min-w-48 text-ink-2">{t.members.map((m) => userLabel(m.user)).join(", ") || "-"}</Td>
-            <Td>{t.status === "active" ? <Badge tone="ok">ใช้งาน</Badge> : <Badge>ลบแล้ว</Badge>}</Td>
+            <Td>{t.status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ลบแล้ว</Badge>}</Td>
           </Tr>
         ))}
       </TBody>
@@ -77,7 +77,7 @@ export function TeamsTable({ rows, showEvent, linkable = true }: { rows: TeamRow
   );
 }
 
-const txTone = { first_blood: "fault", success: "ok", fail: "neutral", hint: "warn" } as const;
+const txTone = { first_blood: "strong", success: "accent", fail: "neutral", hint: "outline" } as const;
 
 export function LedgerTable({ eventId, rows, readOnly }: { eventId: string; rows: TxRow[]; readOnly?: boolean }) {
   if (rows.length === 0) return <EmptyState title="ไม่มีรายการคะแนน" description="รายการจะปรากฏเมื่อผู้เล่นส่งคำตอบหรือเปิดคำใบ้ ลองเปลี่ยนตัวกรอง" />;

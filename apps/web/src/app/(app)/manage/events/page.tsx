@@ -21,7 +21,7 @@ export default async function ManageEventsPage() {
           <ul className="divide-y divide-line">
             {items.map((e) => (
               <li key={e.id}>
-                <Link href={`/manage/events/${e.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-paper sm:px-5">
+                <Link href={`/manage/events/${e.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-raised sm:px-5">
                   <span className="font-medium">{e.name}</span>
                   <span className="text-sm text-ink-2">{formatDateTime(e.startedAt)}</span>
                 </Link>

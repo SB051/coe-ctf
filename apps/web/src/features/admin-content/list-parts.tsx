@@ -36,7 +36,7 @@ export function FilterBar({
 }
 
 export const StatusBadge = ({ status }: { status: string }) =>
-  status === "active" ? <Badge tone="ok">ใช้งาน</Badge> : <Badge>ลบแล้ว</Badge>;
+  status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ลบแล้ว</Badge>;
 
 /** Total count + pagination under a list. */
 export function ListFooter({ total, page, pageSize, hrefFor }: { total: number; page: number; pageSize: number; hrefFor: (p: number) => string }) {

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-/** Uploaded avatar, or the first letter of the name on the instrument bezel. */
+/** Uploaded avatar, or the first letter of the name on deep blue. */
 export function Avatar({ url, name, size = 80, className }: { url: string | null; name: string; size?: number; className?: string }) {
   const style = { width: size, height: size };
   if (url)
@@ -10,7 +10,7 @@ export function Avatar({ url, name, size = 80, className }: { url: string | null
     <span
       aria-hidden
       style={{ ...style, fontSize: size * 0.42 }}
-      className={cn("grid shrink-0 place-items-center rounded-panel bg-bezel font-display font-bold text-signal", className)}
+      className={cn("grid shrink-0 place-items-center rounded-panel bg-deep font-display font-bold text-white", className)}
     >
       {(name.trim()[0] ?? "?").toUpperCase()}
     </span>

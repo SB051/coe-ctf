@@ -28,7 +28,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge tone={s.tone}>{s.label}</Badge>
             <Badge>{typeLabel[e.type]}</Badge>
-            {e.joined && <Badge tone="ok">เข้าร่วมแล้ว</Badge>}
+            {e.joined && <Badge tone="accent">เข้าร่วมแล้ว</Badge>}
           </div>
         </div>
         {(e.joined || e.isAdmin) && (

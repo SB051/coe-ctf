@@ -14,11 +14,11 @@ export type LevelStats = {
 };
 
 /** Thin meter: `value` 0..100, always clamped (B11). */
-export function Meter({ value, label, tone = "ink", className }: { value: number; label: string; tone?: "ink" | "ok"; className?: string }) {
+export function Meter({ value, label, tone = "ink", className }: { value: number; label: string; tone?: "ink" | "accent"; className?: string }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   return (
-    <div className={cn("h-2 overflow-hidden rounded-full bg-paper", className)} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} aria-label={label}>
-      <div className={cn("h-full rounded-full", tone === "ok" ? "bg-ok" : "bg-ink")} style={{ width: `${v}%` }} />
+    <div className={cn("h-2 overflow-hidden rounded-tag bg-line", className)} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} aria-label={label}>
+      <div className={cn("h-full", tone === "accent" ? "bg-accent" : "bg-ink")} style={{ width: `${v}%` }} />
     </div>
   );
 }
@@ -39,7 +39,7 @@ export function LevelStrip({ stats }: { stats: LevelStats }) {
         className={cn("col-span-2 flex items-center gap-1.5 text-sm sm:col-span-1", stats.streak > 0 ? "text-ink" : "text-ink-2")}
         title="จำนวนวันติดกันที่เรียนผ่านอย่างน้อยหนึ่งหน้า (เวลาประเทศไทย)"
       >
-        <Fire size={20} weight={stats.streak > 0 ? "fill" : "regular"} className={stats.streak > 0 ? "text-ch3" : "text-line-strong"} aria-hidden />
+        <Fire size={20} weight={stats.streak > 0 ? "fill" : "regular"} className={stats.streak > 0 ? "text-accent" : "text-ink-2"} aria-hidden />
         <span>
           เรียนต่อเนื่อง <span className="font-semibold tabular-nums">{stats.streak}</span> วัน
         </span>
@@ -57,8 +57,8 @@ export function Cover({ url, name, className }: { url: string | null; name: stri
     return <img src={url} alt="" className={cn("aspect-[16/9] w-full object-cover", className)} />;
   }
   return (
-    <div aria-hidden className={cn("flex aspect-[16/9] w-full items-end bg-bezel p-4", className)}>
-      <span className="line-clamp-2 font-display text-lg font-semibold text-chrome-ink">{name}</span>
+    <div aria-hidden className={cn("flex aspect-[16/9] w-full items-end bg-deep p-4", className)}>
+      <span className="line-clamp-2 font-display text-lg font-semibold text-white">{name}</span>
     </div>
   );
 }

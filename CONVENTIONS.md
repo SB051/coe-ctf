@@ -146,10 +146,11 @@ schema diff produces an empty migration, so today Prisma leaves them alone. Keep
 ## 5. UI rules
 
 - Use `@/components/ui` and nothing else for controls. Tokens only (`bg-surface`, `text-ink-2`,
-  `border-line`, `bg-signal`...), never raw hex.
+  `border-line`, `bg-accent-fill`...), never raw hex. Light and dark mode come from the tokens; never
+  add `dark:` variants or mode-specific colours in a page.
 - Admin pages start with `<AdminPageHeader title actions />`. Content goes in `Panel`s; lists are
   `Table`s or divided rows, not grids of identical cards.
-- Category colors: `categoryChannel(index)` / `channelFill[...]`, index = category position by name.
+- Categories are never colour-coded: show them with `<CategoryLabel name />` (icon + name).
 - Mono font only for machine strings (flags, answers, join codes, file keys).
 - Thai headings: wrap phrases in `<span className="inline-block">` so lines break between phrases.
 - Dates: `formatDateTime()` from `@/lib/format` (Thai, Buddhist year, Asia/Bangkok).

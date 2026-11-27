@@ -2,7 +2,9 @@
 import { CheckCircle, DownloadSimple, Drop, Flag, LinkSimple, Lightbulb } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, categoryChannel, channelFill } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import { CategoryLabel } from "@/components/ui/category";
+import { Note } from "@/components/ui/note";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/field";
@@ -37,12 +39,10 @@ export function Board({ initial }: { initial: BoardData }) {
       </div>
 
       {data.preview && (
-        <p className="rounded-control border border-warn-ink/40 bg-signal/15 px-3 py-2 text-sm text-warn-ink">
-          โหมดผู้ดูแล: ตรวจคำตอบได้ แต่ไม่บันทึกคะแนนและไม่แย่ง first blood
-        </p>
+        <Note tone="warn" className="text-sm">โหมดผู้ดูแล: ตรวจคำตอบได้ แต่ไม่บันทึกคะแนนและไม่แย่ง first blood</Note>
       )}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-3 lg:grid-cols-[minmax(15rem,1.4fr)_repeat(auto-fit,minmax(8rem,1fr))]">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line sm:grid-cols-3 lg:grid-cols-[minmax(15rem,1.4fr)_repeat(auto-fit,minmax(8rem,1fr))]">
         <Stat label="เวลาที่เหลือ" wide>
           <Countdown startedAt={data.event.startedAt} endedAt={data.event.endedAt} />
         </Stat>
@@ -64,12 +64,7 @@ export function Board({ initial }: { initial: BoardData }) {
           {groups.map((g) => (
             <Panel
               key={g.name}
-              title={
-                <span className="flex items-center gap-2">
-                  <span aria-hidden className={cn("size-2.5 rounded-full", channelFill[categoryChannel(g.index)])} />
-                  {g.name}
-                </span>
-              }
+              title={<CategoryLabel name={g.name} size={20} />}
               description={`${g.items.filter((c) => c.solved).length}/${g.items.length} ข้อ`}
               flush
             >
@@ -79,23 +74,24 @@ export function Board({ initial }: { initial: BoardData }) {
                     <button
                       type="button"
                       onClick={() => setOpenId(c.id)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-[120ms] hover:bg-paper/60 sm:px-5"
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-[120ms] hover:bg-raised sm:px-5"
                     >
-                      <span aria-hidden className={cn("h-10 w-1 shrink-0 rounded-full", channelFill[categoryChannel(g.index)])} />
+                      {/* Blue bar = still open (DESIGN.md 3.4); solved rows step back to grey. */}
+                      <span aria-hidden className={cn("h-10 w-[3px] shrink-0", c.solved ? "bg-line" : "bg-accent")} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{c.name}</span>
+                        <span className={cn("block truncate font-medium", c.solved && "text-ink-2")}>{c.name}</span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
                           {c.hardLevel && <Badge tone={levelTone[c.hardLevel]}>{levelLabel[c.hardLevel]}</Badge>}
                           <span>{c.solves === 0 ? "ยังไม่มีใครแก้ได้" : `แก้ได้ ${formatNumber(c.solves)}`}</span>
                           {c.solves === 0 && c.firstBloodScore > 0 && (
-                            <span className="flex items-center gap-1 text-fault"><Drop size={14} weight="fill" aria-hidden />+{c.firstBloodScore}</span>
+                            <span className="flex items-center gap-1 text-accent"><Drop size={14} weight="fill" aria-hidden />first blood +{c.firstBloodScore}</span>
                           )}
                         </span>
                       </span>
                       <span className="flex flex-col items-end gap-1">
-                        <span className="font-display text-lg font-semibold tabular-nums">{c.successScore}</span>
+                        <span className={cn("font-display text-lg font-semibold tabular-nums", c.solved && "text-ink-2")}>{c.successScore}</span>
                         {c.solved ? (
-                          <Badge tone="ok"><CheckCircle size={14} weight="fill" aria-hidden />แก้แล้ว</Badge>
+                          <Badge tone="accent"><CheckCircle size={14} weight="fill" aria-hidden />แก้แล้ว</Badge>
                         ) : (
                           <span className="text-xs text-ink-2">คะแนน</span>
                         )}
@@ -109,7 +105,7 @@ export function Board({ initial }: { initial: BoardData }) {
         </div>
       )}
 
-      <Dialog open={open !== null} onClose={() => setOpenId(null)} title={open?.name ?? ""} description={open ? `${open.category} · ${formatNumber(open.successScore)} คะแนน` : undefined}>
+      <Dialog open={open !== null} onClose={() => setOpenId(null)} title={open?.name ?? ""} description={open ? `${open.category}, ${formatNumber(open.successScore)} คะแนน` : undefined}>
         {open && <ChallengeDetail key={open.id} data={data} c={open} onChange={reload} />}
       </Dialog>
     </div>
@@ -118,7 +114,8 @@ export function Board({ initial }: { initial: BoardData }) {
 
 function Stat({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn("bg-surface px-4 py-3", wide && "col-span-2 sm:col-span-1")}>
+    // 1px ring fills the 1px grid gap only where a cell exists, so a short last row leaves no grey block.
+    <div className={cn("bg-surface px-4 py-3 shadow-[0_0_0_1px_var(--color-line)]", wide && "col-span-2 sm:col-span-1")}>
       <dt className="truncate text-sm text-ink-2">{label}</dt>
       <dd className="font-display text-2xl font-semibold whitespace-nowrap tabular-nums">{children}</dd>
     </div>
@@ -167,7 +164,7 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
       <div className="flex flex-wrap gap-2">
         {c.hardLevel && <Badge tone={levelTone[c.hardLevel]}>{levelLabel[c.hardLevel]}</Badge>}
         <Badge>แก้ได้ {formatNumber(c.solves)}</Badge>
-        {c.firstBloodScore > 0 && <Badge tone="fault"><Drop size={12} weight="fill" aria-hidden />first blood +{c.firstBloodScore}</Badge>}
+        {c.firstBloodScore > 0 && <Badge tone="accent"><Drop size={12} weight="fill" aria-hidden />first blood +{c.firstBloodScore}</Badge>}
         {c.failScore < 0 && <Badge>ตอบผิด {c.failScore}</Badge>}
       </div>
 
@@ -201,7 +198,7 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
       )}
 
       {c.hint ? (
-        <div className="rounded-control border border-line bg-paper px-3 py-2">
+        <div className="rounded-control border border-line bg-raised px-3 py-2">
           <p className="flex items-center gap-1.5 text-sm font-medium"><Lightbulb size={16} aria-hidden />คำใบ้</p>
           {/* Rendered as text, never HTML (B-24). */}
           <p className="mt-1 whitespace-pre-line">{c.hint}</p>
@@ -209,7 +206,7 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
       ) : (
         c.hasHint && !c.solved && !ended && (
           confirmHint ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-paper px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-raised px-3 py-2">
               <p className="flex-1 text-sm">
                 เปิดคำใบ้{c.hintScore < 0 ? ` หัก ${Math.abs(c.hintScore)} คะแนน` : ""}{data.team ? " ทั้งทีมเห็นคำใบ้นี้" : ""}
               </p>
@@ -230,12 +227,10 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
 
       {c.solved ? (
         !result && (
-          <p className="flex items-center gap-2 rounded-control border border-ok/40 bg-ok/8 px-3 py-2 text-ok">
-            <CheckCircle size={18} weight="fill" aria-hidden />{data.team ? "ทีมของคุณแก้โจทย์นี้แล้ว" : "คุณแก้โจทย์นี้แล้ว"}
-          </p>
+          <Note tone="ok">{data.team ? "ทีมของคุณแก้โจทย์นี้แล้ว" : "คุณแก้โจทย์นี้แล้ว"}</Note>
         )
       ) : ended ? (
-        <p className="rounded-control border border-line bg-paper px-3 py-2 text-ink-2">หมดเวลาการแข่งขันแล้ว ส่งคำตอบไม่ได้</p>
+        <Note>หมดเวลาการแข่งขันแล้ว ส่งคำตอบไม่ได้</Note>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-1.5">
           <label htmlFor={`answer-${c.id}`} className="text-sm font-medium">คำตอบ</label>
@@ -266,7 +261,7 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
               <Flag size={16} aria-hidden />ส่งคำตอบ
             </Button>
           </div>
-          {error && <p id={`answer-${c.id}-error`} className="text-sm text-fault">{error}</p>}
+          {error && <p id={`answer-${c.id}-error`} className="text-sm text-danger">{error}</p>}
         </form>
       )}
     </div>
@@ -276,31 +271,28 @@ function ChallengeDetail({ data, c, onChange }: { data: BoardData; c: BoardChall
 function ResultBanner({ r }: { r: Result }) {
   if (r.preview)
     return r.result === "success" ? (
-      <p className="rounded-control border border-ok/40 bg-ok/8 px-3 py-2 text-ok">คำตอบถูกต้อง (โหมดผู้ดูแล ไม่บันทึกคะแนน)</p>
+      <Note tone="ok">คำตอบถูกต้อง (โหมดผู้ดูแล ไม่บันทึกคะแนน)</Note>
     ) : (
-      <p className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-fault">คำตอบไม่ถูกต้อง (โหมดผู้ดูแล)</p>
+      <Note tone="fault">คำตอบไม่ถูกต้อง (โหมดผู้ดูแล)</Note>
     );
   switch (r.result) {
     case "first_blood":
       return (
-        <div className="rounded-control border border-[#d9ad00] bg-signal px-4 py-3 text-ink">
-          <p className="flex items-center gap-2 font-display text-xl font-bold"><Drop size={22} weight="fill" aria-hidden className="text-fault" />First blood</p>
+        // The one loud moment on the board: solid blue.
+        <div className="rounded-control bg-accent-fill px-4 py-3 text-on-accent">
+          <p className="flex items-center gap-2 font-display text-xl font-bold"><Drop size={22} weight="fill" aria-hidden />First blood</p>
           <p>คุณแก้โจทย์นี้ได้เป็นคนแรก ได้ {signed(r.score)} คะแนน</p>
         </div>
       );
     case "success":
       return (
-        <p className="flex items-center gap-2 rounded-control border border-ok/40 bg-ok/8 px-3 py-2 text-ok">
-          <CheckCircle size={18} weight="fill" aria-hidden />ถูกต้อง ได้ {signed(r.score)} คะแนน
-        </p>
+        <Note tone="ok">ถูกต้อง ได้ {signed(r.score)} คะแนน</Note>
       );
     case "fail":
       return (
-        <p className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-fault">
-          flag ไม่ถูกต้อง ตรวจตัวพิมพ์เล็กใหญ่แล้วลองใหม่{r.score < 0 ? ` (${r.score} คะแนน)` : ""}
-        </p>
+        <Note tone="fault">flag ไม่ถูกต้อง ตรวจตัวพิมพ์เล็กใหญ่แล้วลองใหม่{r.score < 0 ? ` (${r.score} คะแนน)` : ""}</Note>
       );
     default:
-      return <p className="rounded-control border border-line bg-paper px-3 py-2 text-ink-2">โจทย์นี้แก้แล้ว คำตอบนี้ไม่ถูกนับคะแนน</p>;
+      return <Note>โจทย์นี้แก้แล้ว คำตอบนี้ไม่ถูกนับคะแนน</Note>;
   }
 }
