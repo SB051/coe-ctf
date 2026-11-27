@@ -8,6 +8,7 @@ import { adminUsersRoutes } from "./features/admin-users/routes";
 import { adminContentRoutes } from "./features/admin-content/routes";
 import { adminEventsRoutes } from "./features/admin-events/routes";
 import { adminCoursesRoutes } from "./features/admin-courses/routes";
+import { learnRoutes } from "./features/learn/routes";
 // SLICE REGISTRATION: each feature adds exactly one import above and one `.use()` line below.
 
 export const app = new Elysia()
@@ -21,7 +22,8 @@ export const app = new Elysia()
       .use(adminUsersRoutes)
       .use(adminContentRoutes)
       .use(adminEventsRoutes)
-      .use(adminCoursesRoutes),
+      .use(adminCoursesRoutes)
+      .use(learnRoutes),
   );
 
 /** Imported (type-only) by apps/web for the Eden Treaty client. */
