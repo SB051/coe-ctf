@@ -15,7 +15,7 @@ export function Pagination({ page, pageCount, hrefFor }: { page: number; pageCou
       {pages.map((p, i) => (
         <span key={p} className="flex items-center gap-1">
           {i > 0 && p - pages[i - 1]! > 1 && <span className="px-1 text-ink-2">…</span>}
-          <Link href={hrefFor(p)} aria-current={p === page ? "page" : undefined} className={cn(cell, p === page ? "bg-ink text-surface" : "text-ink hover:bg-ink/6")}>
+          <Link href={hrefFor(p)} aria-current={p === page ? "page" : undefined} className={cn(cell, p === page ? "bg-accent-fill font-medium text-on-accent" : "text-ink hover:bg-raised")}>
             {p}
           </Link>
         </span>
@@ -29,8 +29,8 @@ export function Pagination({ page, pageCount, hrefFor }: { page: number; pageCou
 
 function Edge({ href, label, className, children }: { href?: string; label: string; className: string; children: React.ReactNode }) {
   return href ? (
-    <Link href={href} aria-label={label} className={cn(className, "text-ink hover:bg-ink/6")}>{children}</Link>
+    <Link href={href} aria-label={label} className={cn(className, "text-ink hover:bg-raised")}>{children}</Link>
   ) : (
-    <span aria-hidden className={cn(className, "text-line-strong")}>{children}</span>
+    <span aria-hidden className={cn(className, "text-ink-2/50")}>{children}</span>
   );
 }

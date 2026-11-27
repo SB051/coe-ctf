@@ -63,7 +63,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     </Td>
                     <Td numeric>{e._count.eventChallenges}</Td>
                     <Td numeric>{e._count.roles}</Td>
-                    <Td>{e.status === "active" ? <Badge tone="ok">ใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</Td>
+                    <Td>{e.status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</Td>
                   </Tr>
                 ))}
               </TBody>

@@ -35,7 +35,7 @@ export function UserPicker({ label, onPick, exclude = [] }: { label: string; onP
                   onPick(u);
                   setQ("");
                 }}
-                className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-left text-sm hover:bg-paper"
+                className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-left text-sm hover:bg-raised"
               >
                 <span className="font-medium">{userLabel(u)}</span>
                 <span className="text-xs text-ink-2">{u.username ?? u.email}</span>

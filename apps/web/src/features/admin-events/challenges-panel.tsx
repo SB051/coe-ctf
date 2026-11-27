@@ -3,7 +3,7 @@ import { Warning } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Dialog, EmptyState, FormField, Input, Panel, Table, TBody, Td, Th, THead, Tr, categoryChannel, useToast } from "@/components/ui";
+import { Badge, Button, Dialog, EmptyState, FormField, Input, Panel, Table, TBody, Td, Th, THead, Tr, CategoryLabel, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { problemOf, type EventChallengeRow } from "./utils";
 
@@ -40,8 +40,6 @@ export function ChallengesPanel({ eventId, rows, readOnly }: { eventId: string; 
   const [removing, setRemoving] = useState<EventChallengeRow | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Channel color = category position by name (DESIGN.md: same color everywhere).
-  const cats = useMemo(() => [...new Set(rows.map((r) => r.challenge.category?.name ?? ""))].sort(), [rows]);
   const sorted = useMemo(
     () => [...rows].sort((a, b) => (a.challenge.category?.name ?? "").localeCompare(b.challenge.category?.name ?? "") || a.challenge.name.localeCompare(b.challenge.name)),
     [rows],
@@ -94,10 +92,10 @@ export function ChallengesPanel({ eventId, rows, readOnly }: { eventId: string; 
                     <span className="font-medium">{r.challenge.name}</span>
                     <span className="mt-0.5 flex gap-1">
                       {r.challenge.hardLevel && <Badge>{levelLabel[r.challenge.hardLevel]}</Badge>}
-                      {r.challenge.status !== "active" && <Badge tone="warn">ปิดในคลัง</Badge>}
+                      {r.challenge.status !== "active" && <Badge tone="outline">ปิดในคลัง</Badge>}
                     </span>
                   </Td>
-                  <Td>{cat ? <Badge tone={categoryChannel(cats.indexOf(cat))}>{cat}</Badge> : <span className="text-ink-2">-</span>}</Td>
+                  <Td className="whitespace-nowrap">{cat ? <CategoryLabel name={cat} /> : <span className="text-ink-2">-</span>}</Td>
                   <Td numeric>{r.successScore}</Td>
                   <Td numeric>+{r.firstBloodScore}</Td>
                   <Td numeric>{r.hintScore}</Td>
@@ -111,7 +109,7 @@ export function ChallengesPanel({ eventId, rows, readOnly }: { eventId: string; 
                             รายการคะแนน
                           </Link>
                           <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>แก้คะแนน</Button>
-                          <Button size="sm" variant="ghost" className="text-fault" onClick={() => setRemoving(r)}>นำออก</Button>
+                          <Button size="sm" variant="ghost" className="text-danger" onClick={() => setRemoving(r)}>นำออก</Button>
                         </>
                       )}
                     </div>
@@ -178,7 +176,7 @@ function EditScoresDialog({ eventId, row, onClose }: { eventId: string; row: Eve
     >
       <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         {row.transactionCount > 0 && (
-          <p role="note" className="flex gap-2 rounded-control border border-warn-ink/40 bg-signal/15 px-3 py-2 text-sm text-warn-ink">
+          <p role="note" className="flex gap-2 rounded-control border border-line-strong bg-raised px-3 py-2 text-sm text-ink">
             <Warning size={18} className="mt-0.5 shrink-0" />
             <span>
               โจทย์นี้มีการส่งคำตอบหรือเปิดคำใบ้แล้ว {row.transactionCount} รายการ คะแนนใหม่ใช้กับการส่งครั้งถัดไปเท่านั้น
@@ -237,7 +235,7 @@ function AttachDialog({ eventId, onClose }: { eventId: string; onClose: () => vo
     >
       <form id="attach-form" onSubmit={onSubmit} noValidate className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
         {problem && problem.index === undefined && (
-          <p role="alert" className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-sm text-fault">{problem.message}</p>
+          <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger">{problem.message}</p>
         )}
         {picked.map((c, i) => (
           <fieldset key={c.id} className="rounded-panel border border-line p-3">
@@ -255,7 +253,7 @@ function AttachDialog({ eventId, onClose }: { eventId: string; onClose: () => vo
           {shown.length === 0 && <li className="px-3 py-3 text-sm text-ink-2">{list === null ? "กำลังโหลด…" : list.length ? "ไม่พบโจทย์ที่ตรงกับคำค้น" : "ไม่มีโจทย์ที่เพิ่มได้ สร้างโจทย์ในคลังโจทย์ก่อน"}</li>}
           {shown.map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={() => setPicked([...picked, c])} className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-paper">
+              <button type="button" onClick={() => setPicked([...picked, c])} className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-raised">
                 <span>{c.name}</span>
                 <span className="text-xs text-ink-2">{c.category?.name ?? ""}</span>
               </button>

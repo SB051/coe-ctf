@@ -91,7 +91,7 @@ export function RichTextEditor({ courseId, defaultValue, onChange, id }: {
       // keep the editor's selection (and stored marks such as bold) while clicking the toolbar
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="grid size-10 place-items-center rounded-control text-ink-2 hover:bg-ink/6 hover:text-ink disabled:opacity-50 aria-pressed:bg-ink/8 aria-pressed:text-ink"
+      className="grid size-10 place-items-center rounded-control text-ink-2 hover:bg-raised hover:text-ink disabled:opacity-50 aria-pressed:bg-raised aria-pressed:text-ink"
     >
       <Glyph size={18} />
     </button>

@@ -92,7 +92,7 @@ export function AvatarUpload({ profile }: { profile: Profile }) {
         </Button>
         <p className="text-xs text-ink-2">PNG, JPEG หรือ WebP ไม่เกิน 2 MB แนะนำรูปสี่เหลี่ยมจัตุรัส</p>
         {error && (
-          <p role="alert" className="text-sm text-fault">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}

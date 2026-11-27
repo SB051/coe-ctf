@@ -91,7 +91,7 @@ export function RolesPanel({ eventId, rows, readOnly }: { eventId: string; rows:
                   <Td className="text-ink-2">{r.user.username ?? r.user.email}</Td>
                   <Td>
                     {readOnly ? (
-                      <Badge tone={r.role === "contributor" ? "ch4" : "neutral"}>{roleLabel[r.role]}</Badge>
+                      <Badge tone={r.role === "contributor" ? "outline" : "neutral"}>{roleLabel[r.role]}</Badge>
                     ) : (
                       <Select aria-label={`บทบาทของ ${userLabel(r.user)}`} value={r.role} disabled={busy} onChange={(e) => change(r, e.target.value as Kind)} className="min-w-36">
                         <option value="competitor">ผู้แข่งขัน</option>
@@ -100,7 +100,7 @@ export function RolesPanel({ eventId, rows, readOnly }: { eventId: string; rows:
                     )}
                   </Td>
                   <Td className="text-right">
-                    {!readOnly && <Button size="sm" variant="ghost" className="text-fault" onClick={() => setRevoking(r)}>ถอนสิทธิ์</Button>}
+                    {!readOnly && <Button size="sm" variant="ghost" className="text-danger" onClick={() => setRevoking(r)}>ถอนสิทธิ์</Button>}
                   </Td>
                 </Tr>
               ))}

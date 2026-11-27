@@ -96,7 +96,7 @@ export function UserActions({ user, isSelf }: { user: { id: string; name: string
             </>
           }
         >
-          <p className="rounded-control border border-line bg-paper px-3 py-2 font-mono text-lg tracking-wide break-all select-all">{password}</p>
+          <p className="rounded-control border border-line bg-raised px-3 py-2 font-mono text-lg tracking-wide break-all select-all">{password}</p>
         </Dialog>
       )}
     </div>

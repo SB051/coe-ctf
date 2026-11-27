@@ -60,12 +60,12 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
                     // eslint-disable-next-line @next/next/no-img-element -- signed-URL redirect, not optimisable
                     <img src={c.coverUrl} alt="" className="aspect-video w-24 shrink-0 rounded-control border border-line object-cover" />
                   ) : (
-                    <span aria-hidden className="aspect-video w-24 shrink-0 rounded-control border border-line bg-paper" />
+                    <span aria-hidden className="aspect-video w-24 shrink-0 rounded-control border border-line bg-raised" />
                   )}
                   <span className="min-w-0">
                     <span className="block font-medium break-words">{c.name}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-                      <Badge tone="ch4">{c.typeName}</Badge>
+                      <Badge>{c.typeName}</Badge>
                       <span>{c.level}</span>
                       <span>· {c.contentCount} เนื้อหา</span>
                       {c.status === "deleted" && <Badge>ปิดใช้งาน</Badge>}

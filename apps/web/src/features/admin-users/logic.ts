@@ -5,7 +5,7 @@ export type Status = "active" | "suspended" | "unregistered";
 
 export const roleLabel: Record<Role, string> = { admin: "ผู้ดูแลระบบ", staff: "เจ้าหน้าที่", user: "ผู้ใช้" };
 export const statusLabel: Record<Status, string> = { active: "ใช้งาน", suspended: "ถูกระงับ", unregistered: "ยังไม่ตั้งรหัสผ่าน" };
-export const statusTone: Record<Status, BadgeTone> = { active: "ok", suspended: "fault", unregistered: "warn" };
+export const statusTone: Record<Status, BadgeTone> = { active: "accent", suspended: "danger", unregistered: "outline" };
 export const roles = Object.keys(roleLabel) as Role[];
 export const statuses = Object.keys(statusLabel) as Status[];
 

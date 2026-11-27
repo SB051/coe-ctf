@@ -2,7 +2,7 @@ import { Paperclip } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { Badge, ButtonLink, categoryChannel, EmptyState, Panel, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { ButtonLink, CategoryLabel, EmptyState, Panel, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import { FilterBar, ListFooter, StatusBadge } from "@/features/admin-content/list-parts";
 import { hardLevelLabel, one, pageHref } from "@/features/admin-content/list-query";
 import { StatusAction } from "@/features/admin-content/status-action";
@@ -19,13 +19,11 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
   const status = params.status === "active" || params.status === "deleted" ? params.status : "";
   const category = uuid.test(params.category) ? params.category : undefined;
   const { api } = await serverApi();
-  const [{ data, error }, { data: used }, { data: options }] = await Promise.all([
+  const [{ data, error }, { data: used }] = await Promise.all([
     api.admin.challenges.get({ query: { ...params, status, category } }),
     api.admin.challenges.categories.get(),
-    api.admin.categories.options.get(),
   ]);
   if (error || !data) throw new Error("โหลดคลังโจทย์ไม่สำเร็จ");
-  const channel = new Map((options ?? []).map((c, i) => [c.id, categoryChannel(i)]));
 
   return (
     <>
@@ -64,7 +62,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
                       <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-ink-2"><Paperclip size={14} aria-hidden />{c._count.resources} ไฟล์</span>
                     )}
                   </Td>
-                  <Td>{c.category ? <Badge tone={channel.get(c.category.id) ?? "neutral"}>{c.category.name}</Badge> : <span className="text-ink-2">-</span>}</Td>
+                  <Td className="whitespace-nowrap">{c.category ? <CategoryLabel name={c.category.name} /> : <span className="text-ink-2">-</span>}</Td>
                   <Td className="whitespace-nowrap">{c.hardLevel ? hardLevelLabel[c.hardLevel] : "-"}</Td>
                   <Td className="whitespace-nowrap text-ink-2">{c.answerType === "flag" ? "flag" : "ข้อความ"}</Td>
                   <Td><StatusBadge status={c.status} /></Td>

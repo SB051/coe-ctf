@@ -38,7 +38,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <p className="text-ink-2">
             {p.firstName} {p.lastName}
           </p>
-          {p.roles.includes("admin") && <Badge tone="signal" className="mt-1">ผู้ดูแลระบบ</Badge>}
+          {p.roles.includes("admin") && <Badge tone="strong" className="mt-1">ผู้ดูแลระบบ</Badge>}
         </div>
         <ButtonLink href="/profile/edit" variant="secondary" className="w-full sm:w-auto">
           แก้ไขโปรไฟล์
@@ -82,7 +82,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <Row label="วิธีเข้าสู่ระบบ">
             <span className="flex flex-wrap gap-2">
               {p.hasPassword && <Badge>รหัสผ่าน</Badge>}
-              {p.providers.includes("google") && <Badge tone="ch4">Google</Badge>}
+              {p.providers.includes("google") && <Badge>Google</Badge>}
               {!p.hasPassword && !p.providers.length && "-"}
               {env.GOOGLE_ENABLED && !p.providers.includes("google") && <LinkGoogleButton />}
             </span>

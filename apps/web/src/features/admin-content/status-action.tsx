@@ -38,7 +38,7 @@ export function StatusAction({ kind, id, name, status }: { kind: keyof typeof ki
     );
   return (
     <>
-      <Button size="sm" variant="ghost" className="text-fault" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="ghost" className="text-danger" onClick={() => setOpen(true)}>
         ลบ
       </Button>
       <Dialog

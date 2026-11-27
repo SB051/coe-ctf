@@ -48,7 +48,7 @@ export function JoinForm({ eventId, eventName }: { eventId: string; eventName: s
         />
         <Button type="submit" loading={busy}>เข้าร่วม</Button>
       </div>
-      {error && <p id={errId} className="text-sm text-fault">{error}</p>}
+      {error && <p id={errId} className="text-sm text-danger">{error}</p>}
     </form>
   );
 }

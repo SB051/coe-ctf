@@ -34,7 +34,7 @@ export function AnswerCheck({ challengeId, answerType }: { challengeId: string; 
       </FormField>
       <div className="flex items-center gap-3">
         <Button type="submit" variant="secondary" loading={busy}>ตรวจคำตอบ</Button>
-        <span aria-live="polite">{result && <Badge tone={result.ok ? "ok" : "fault"}>{result.text}</Badge>}</span>
+        <span aria-live="polite">{result && <Badge tone={result.ok ? "accent" : "danger"}>{result.text}</Badge>}</span>
       </div>
     </form>
   );

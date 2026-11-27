@@ -2,7 +2,8 @@
 
 export const typeLabel = { solo: "แข่งเดี่ยว", team: "แข่งเป็นทีม" } as const;
 export const levelLabel = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" } as const;
-export const levelTone = { easy: "ok", medium: "warn", hard: "fault" } as const;
+// Difficulty as rising weight in greys/ink, not traffic-light colours.
+export const levelTone = { easy: "neutral", medium: "outline", hard: "inverse" } as const;
 
 /** Error body from the API contract, or a generic Thai fallback. */
 export function errorMessage(error: unknown): string {
@@ -24,14 +25,14 @@ export function countdown(ms: number): string | null {
 
 type Phase = { registrationOpen: boolean; started: boolean; running: boolean; ended: boolean };
 /** One short status for an event, used by lists and badges. */
-export function eventStatus(p: Phase): { label: string; tone: "ok" | "signal" | "neutral" | "ch2" } {
-  if (p.running) return { label: "กำลังแข่ง", tone: "ok" };
+export function eventStatus(p: Phase): { label: string; tone: "strong" | "accent" | "neutral" | "outline" } {
+  if (p.running) return { label: "กำลังแข่ง", tone: "strong" };
   if (p.ended) return { label: "จบแล้ว", tone: "neutral" };
-  if (p.registrationOpen) return { label: "เปิดรับสมัคร", tone: "signal" };
-  return { label: "เร็ว ๆ นี้", tone: "ch2" };
+  if (p.registrationOpen) return { label: "เปิดรับสมัคร", tone: "accent" };
+  return { label: "เร็ว ๆ นี้", tone: "outline" };
 }
 
-/** Group challenges by their category, keeping the API order; index = channel color index. */
+/** Group challenges by their category, keeping the API order; index = stable category position. */
 export function byCategory<T extends { category: string }>(categories: string[], items: T[]) {
   return categories.map((name, index) => ({ name, index, items: items.filter((i) => i.category === name) })).filter((g) => g.items.length > 0);
 }

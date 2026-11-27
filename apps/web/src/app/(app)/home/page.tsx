@@ -55,9 +55,9 @@ export default async function HomePage() {
               <ul className="divide-y divide-line">
                 {courses.map((c) => (
                   <li key={c.id}>
-                    <Link href={`/courses/${c.id}`} className="block px-4 py-3 hover:bg-paper/60">
+                    <Link href={`/courses/${c.id}`} className="block px-4 py-3 hover:bg-raised">
                       <span className="block font-medium">{c.name}</span>
-                      <Meter value={percent(c.earnedExp, c.totalExp)} label={`ความคืบหน้า ${c.name}`} tone="ok" className="mt-2" />
+                      <Meter value={percent(c.earnedExp, c.totalExp)} label={`ความคืบหน้า ${c.name}`} tone="accent" className="mt-2" />
                     </Link>
                   </li>
                 ))}

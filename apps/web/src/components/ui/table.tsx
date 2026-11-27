@@ -16,7 +16,7 @@ export const THead = ({ children }: { children: React.ReactNode }) => (
 );
 export const TBody = ({ children }: { children: React.ReactNode }) => <tbody className="divide-y divide-line">{children}</tbody>;
 export const Tr = ({ className, children }: { className?: string; children: React.ReactNode }) => (
-  <tr className={cn("hover:bg-paper/60", className)}>{children}</tr>
+  <tr className={cn("hover:bg-raised", className)}>{children}</tr>
 );
 export function Th({ numeric, className, children }: { numeric?: boolean; className?: string; children?: React.ReactNode }) {
   return <th scope="col" className={cn("px-4 py-2.5 font-medium whitespace-nowrap", numeric && "text-right", className)}>{children}</th>;

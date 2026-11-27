@@ -58,7 +58,7 @@ export function EventForm({ event, readOnly, now }: { event?: EventRow; readOnly
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
       {error && (
-        <p role="alert" className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-sm text-fault">
+        <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}

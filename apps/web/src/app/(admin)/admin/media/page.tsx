@@ -47,7 +47,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
                     <Td>
                       {m.status === "active" ? (
                         // eslint-disable-next-line @next/next/no-img-element -- signed MinIO URL behind a redirect
-                        <img src={m.url} alt="" loading="lazy" className="size-12 rounded-tag border border-line bg-paper object-cover" />
+                        <img src={m.url} alt="" loading="lazy" className="size-12 rounded-tag border border-line bg-raised object-cover" />
                       ) : (
                         <span className="block size-12 rounded-tag border border-dashed border-line" aria-hidden />
                       )}

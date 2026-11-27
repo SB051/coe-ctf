@@ -40,7 +40,7 @@ export function Tabs({ tabs, defaultId, className }: { tabs: Tab[]; defaultId?: 
               onKeyDown={(e) => onKey(e, i)}
               className={cn(
                 "relative -mb-px h-11 shrink-0 border-b-2 px-3 text-sm font-medium transition-colors duration-[120ms]",
-                selected ? "border-ink text-ink" : "border-transparent text-ink-2 hover:text-ink",
+                selected ? "border-accent text-ink" : "border-transparent text-ink-2 hover:text-ink",
               )}
             >
               {t.label}

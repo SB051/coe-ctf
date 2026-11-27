@@ -45,7 +45,7 @@ export default async function AdminCourseDetailPage({ params }: { params: Promis
           )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-ink-2">สถานะ</dt>
-            <dd>{course.status === "active" ? <Badge tone="ok">เปิดใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</dd>
+            <dd>{course.status === "active" ? <Badge tone="accent">เปิดใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</dd>
             <dt className="text-ink-2">ประเภท</dt>
             <dd>{course.typeName}</dd>
             <dt className="text-ink-2">ระดับ</dt>

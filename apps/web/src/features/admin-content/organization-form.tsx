@@ -48,7 +48,7 @@ export function OrganizationForm({ org }: { org?: Org }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      {errors.form && <p role="alert" className="rounded-control border border-fault/40 bg-fault/6 px-3 py-2 text-sm text-fault">{errors.form}</p>}
+      {errors.form && <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger">{errors.form}</p>}
       <FormField label="ชื่อหน่วยงาน" hint="4-255 ตัวอักษร" error={errors.name} required>
         <Input name="name" defaultValue={org?.name} maxLength={255} />
       </FormField>
@@ -61,10 +61,10 @@ export function OrganizationForm({ org }: { org?: Org }) {
       <div className="flex items-start gap-4">
         {org?.logoUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- signed MinIO URL behind a redirect, not optimisable
-          <img src={org.logoUrl} alt={`โลโก้ ${org.name}`} className="size-20 shrink-0 rounded-panel border border-line bg-paper object-contain" />
+          <img src={org.logoUrl} alt={`โลโก้ ${org.name}`} className="size-20 shrink-0 rounded-panel border border-line bg-raised object-contain" />
         )}
         <FormField label={org?.logoUrl ? "เปลี่ยนโลโก้" : "โลโก้"} hint="PNG, JPEG, WebP หรือ GIF ไม่เกิน 5 MB" error={errors.image} className="min-w-0 flex-1">
-          <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-paper file:px-3 file:py-1" />
+          <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1" />
         </FormField>
       </div>
       <div>
