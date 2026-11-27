@@ -5,6 +5,7 @@ import { storagePlugin } from "./plugins/storage";
 import { systemRoutes } from "./features/system/routes";
 import { accountsRoutes } from "./features/accounts/routes";
 import { adminUsersRoutes } from "./features/admin-users/routes";
+import { adminContentRoutes } from "./features/admin-content/routes";
 // SLICE REGISTRATION: each feature adds exactly one import above and one `.use()` line below.
 
 export const app = new Elysia()
@@ -15,7 +16,8 @@ export const app = new Elysia()
     api
       .use(systemRoutes)
       .use(accountsRoutes)
-      .use(adminUsersRoutes),
+      .use(adminUsersRoutes)
+      .use(adminContentRoutes),
   );
 
 /** Imported (type-only) by apps/web for the Eden Treaty client. */
