@@ -64,9 +64,11 @@ export function LoginForm({ next, googleEnabled, initialError }: { next?: string
     setBusy(true);
     setError(null);
     // Legacy users log in by username; email also works.
-    const res = id.includes("@")
+    // Some legacy usernames contain "@", so an email attempt that fails falls back to the username.
+    let res = id.includes("@")
       ? await authClient.signIn.email({ email: id, password })
       : await authClient.signIn.username({ username: id, password });
+    if (res.error && id.includes("@")) res = await authClient.signIn.username({ username: id, password });
     if (res.error) {
       setBusy(false);
       return setError(authMessage(res.error.code));

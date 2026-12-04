@@ -8,3 +8,4 @@ packages/db/src/generated
 *.tsbuildinfo
 .DS_Store
 next-env.d.ts
+migration-report.json

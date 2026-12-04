@@ -71,7 +71,14 @@ export const auth = betterAuth({
       mustChangePassword: { type: "boolean", input: false },
     },
   },
-  plugins: [username()],
+  plugins: [
+    username({
+      // Legacy usernames (spaces, symbols, emails, up to 64 chars) were migrated as-is, so sign-in must accept them.
+      usernameValidator: (u) => !/[\u0000-\u001f]/.test(u),
+      minUsernameLength: 1,
+      maxUsernameLength: 64,
+    }),
+  ],
   databaseHooks: {
     session: {
       create: {

@@ -15,7 +15,7 @@ x-app-env: &app-env
   S3_BUCKET: coe-ctf
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:-coeminio}
   S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
-  SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?set SEED_ADMIN_PASSWORD}
+  SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
 
 services:
   postgres:
@@ -57,12 +57,15 @@ services:
       AWS_DEFAULT_REGION: us-east-1
     restart: "no"
 
-  # One-shot: apply migrations, then idempotent seed (admin + demo data).
+  # One-shot: apply migrations. Demo seed (admin + demo data) only when SEED_DEMO=1, e.g. a fresh staging stack;
+  # production holds the migrated legacy data and must not get demo rows back.
   migrate:
     build: { context: ., target: api }
-    environment: *app-env
+    environment:
+      <<: *app-env
+      SEED_DEMO: ${SEED_DEMO:-}
     working_dir: /app/packages/db
-    command: ["sh", "-c", "bunx prisma migrate deploy && bunx prisma db seed"]
+    command: ["sh", "-c", "bunx prisma migrate deploy && if [ \"$$SEED_DEMO\" = 1 ]; then bunx prisma db seed; fi"]
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
