@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { ButtonLink, Panel } from "@/components/ui";
 import { ChallengeForm } from "@/features/admin-content/challenge-form";
 import { serverApi } from "@/lib/api-server";
 
@@ -11,10 +10,12 @@ export default async function NewChallengePage() {
   const { data: categories } = await api.admin.categories.options.get();
   return (
     <>
-      <AdminPageHeader title="สร้างโจทย์" actions={<ButtonLink href="/admin/challenges" variant="ghost">กลับไปคลังโจทย์</ButtonLink>} />
-      <Panel className="max-w-3xl">
+      <AdminPageHeader
+        back={{ href: "/admin/challenges", label: "คลังโจทย์" }}
+        title="สร้างโจทย์" description="กรอกข้อมูลและคำตอบ แล้วนำไปใส่ในการแข่งขันหรือคอร์สได้" />
+      <div className="max-w-3xl">
         <ChallengeForm categories={categories ?? []} />
-      </Panel>
+      </div>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { ButtonLink, Panel } from "@/components/ui";
+import { Panel } from "@/components/ui";
 import { AnswerCheck } from "@/features/admin-content/answer-check";
 import { ChallengeFiles } from "@/features/admin-content/challenge-files";
 import { ChallengeForm } from "@/features/admin-content/challenge-form";
@@ -20,20 +20,22 @@ export default async function EditChallengePage({ params }: { params: Promise<{ 
   return (
     <>
       <AdminPageHeader
+        back={{ href: "/admin/challenges", label: "คลังโจทย์" }}
+       
         title={c.name}
         actions={
           <>
-            <ButtonLink href="/admin/challenges" variant="ghost">กลับไปคลังโจทย์</ButtonLink>
-            <StatusAction kind="challenges" id={c.id} name={c.name} status={c.status} />
+            <StatusBadge status={c.status} />
+            <StatusAction kind="challenges" id={c.id} name={c.name} status={c.status} labelled />
           </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel title="ข้อมูลโจทย์" actions={<StatusBadge status={c.status} />}>
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="min-w-0 flex-[999_1_35rem]">
           <ChallengeForm challenge={c} categories={categories ?? []} />
-        </Panel>
-        <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="ไฟล์โจทย์" description={`${c.resources.length} ไฟล์`} flush>
+        </div>
+        <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-4">
+          <Panel title="ไฟล์โจทย์" description={`${c.resources.length} ไฟล์ · ผู้เล่นดาวน์โหลดได้จากหน้าต่างโจทย์`} flush>
             <ChallengeFiles challengeId={c.id} files={c.resources} />
           </Panel>
           <Panel title="ทดสอบคำตอบ" description="ตรวจว่าคำตอบที่ผู้เล่นจะส่งตรงกับที่ตั้งไว้">

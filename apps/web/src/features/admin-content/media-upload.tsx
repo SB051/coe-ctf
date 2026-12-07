@@ -1,8 +1,10 @@
 "use client";
+import { LinkSimple, UploadSimple } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, useToast } from "@/components/ui";
+import { Button, iconAction, Input, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { fileInput } from "./list-parts";
 import { apiMessage } from "./list-query";
 
 const MAX = 5 * 1024 * 1024;
@@ -29,20 +31,28 @@ export function MediaUpload() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="เลือกรูปภาพ" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1 sm:w-80" />
-      <Button type="submit" loading={busy}>อัปโหลดรูปภาพ</Button>
+    <form onSubmit={onSubmit} className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong px-4 py-7 text-center">
+      <UploadSimple size={32} aria-hidden className="text-ink-2" />
+      <p className="font-semibold">อัปโหลดรูปภาพ</p>
+      <p className="-mt-2 text-sm text-ink-2">PNG, JPEG, WebP หรือ GIF ไม่เกิน 5 MB ทุกคนที่มีลิงก์เปิดรูปได้</p>
+      <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="เลือกรูปภาพ" className={`max-w-md ${fileInput}`} />
+      <Button type="submit" loading={busy}>
+        <UploadSimple size={18} aria-hidden />
+        อัปโหลด
+      </Button>
     </form>
   );
 }
 
 /** Copies the absolute public URL for pasting into markdown. */
-export function CopyUrl({ path }: { path: string }) {
+export function CopyUrl({ path, name }: { path: string; name: string }) {
   const toast = useToast();
   return (
-    <Button
-      size="sm"
-      variant="ghost"
+    <button
+      type="button"
+      className={iconAction}
+      aria-label={`คัดลอกลิงก์ ${name}`}
+      title="คัดลอกลิงก์"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(new URL(path, window.location.origin).toString());
@@ -52,7 +62,7 @@ export function CopyUrl({ path }: { path: string }) {
         }
       }}
     >
-      คัดลอกลิงก์
-    </Button>
+      <LinkSimple size={20} aria-hidden />
+    </button>
   );
 }

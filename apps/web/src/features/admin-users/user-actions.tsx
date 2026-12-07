@@ -29,13 +29,13 @@ export function UserActions({ user, isSelf }: { user: { id: string; name: string
   }
 
   if (isSelf)
-    return <p className="text-sm text-ink-2">นี่คือบัญชีของคุณ ระงับบัญชีหรือรีเซ็ตรหัสผ่านของตัวเองจากหน้านี้ไม่ได้</p>;
+    return <p className="text-label text-ink-2">นี่คือบัญชีของคุณ ระงับบัญชีหรือรีเซ็ตรหัสผ่านของตัวเองจากหน้านี้ไม่ได้</p>;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
         {user.status === "active" ? (
-          <Button variant="danger" onClick={() => setConfirm("suspend")}>ระงับบัญชี</Button>
+          <Button variant="secondary" onClick={() => setConfirm("suspend")}>ระงับบัญชี</Button>
         ) : (
           <Button variant="secondary" loading={busy} onClick={() => run("recover", "กู้คืนบัญชีแล้ว")}>กู้คืนบัญชี</Button>
         )}
@@ -46,12 +46,13 @@ export function UserActions({ user, isSelf }: { user: { id: string; name: string
       {confirm === "suspend" && (
         <Dialog
           open
+          role="alertdialog"
           onClose={() => setConfirm(null)}
           title={`ระงับบัญชี “${who}”?`}
           description="ผู้ใช้จะถูกออกจากระบบทันทีและเข้าสู่ระบบไม่ได้จนกว่าจะกู้คืนบัญชี คะแนนและประวัติยังอยู่"
           actions={
             <>
-              <Button variant="ghost" onClick={() => setConfirm(null)}>ยกเลิก</Button>
+              <Button variant="secondary" onClick={() => setConfirm(null)}>ยกเลิก</Button>
               <Button variant="danger" loading={busy} onClick={() => run("suspend", "ระงับบัญชีแล้ว")}>ระงับบัญชี</Button>
             </>
           }
@@ -65,7 +66,7 @@ export function UserActions({ user, isSelf }: { user: { id: string; name: string
           description="ระบบจะสร้างรหัสผ่านใหม่แบบสุ่มและแสดงให้เห็นครั้งเดียว รหัสผ่านเดิมใช้ไม่ได้อีก และผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์"
           actions={
             <>
-              <Button variant="ghost" onClick={() => setConfirm(null)}>ยกเลิก</Button>
+              <Button variant="secondary" onClick={() => setConfirm(null)}>ยกเลิก</Button>
               <Button loading={busy} onClick={() => run("reset", "")}>รีเซ็ตรหัสผ่าน</Button>
             </>
           }
@@ -96,7 +97,7 @@ export function UserActions({ user, isSelf }: { user: { id: string; name: string
             </>
           }
         >
-          <p className="rounded-control border border-line bg-raised px-3 py-2 font-mono text-lg tracking-wide break-all select-all">{password}</p>
+          <p className="rounded-control border border-line-strong bg-paper px-4 py-3 font-mono text-lg tracking-wide break-all select-all">{password}</p>
         </Dialog>
       )}
     </div>

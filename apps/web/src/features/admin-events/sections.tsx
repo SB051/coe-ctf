@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge, EmptyState, Panel, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { DeleteTxButton } from "./team-forms";
+import { UserCell } from "./user-cell";
 import { roleLabel, txStatusLabel, userLabel, type CompetitorRow, type TeamRow, type TxRow } from "./utils";
 
 export function CompetitorsTable({ rows, teamEvent }: { rows: CompetitorRow[]; teamEvent: boolean }) {
@@ -14,21 +15,21 @@ export function CompetitorsTable({ rows, teamEvent }: { rows: CompetitorRow[]; t
         <Table caption="ผู้เข้าแข่งขัน">
           <THead>
             <tr>
-              <Th>ชื่อ</Th>
-              <Th>ชื่อผู้ใช้</Th>
-              <Th>บทบาท</Th>
-              {teamEvent && <Th>ทีม</Th>}
+              <Th>ผู้เล่น</Th>
+              <Th className="max-sm:hidden">บทบาท</Th>
+              {teamEvent && <Th className="max-md:hidden">ทีม</Th>}
               <Th numeric>คะแนน</Th>
             </tr>
           </THead>
           <TBody>
             {sorted.map((r) => (
               <Tr key={r.id}>
-                <Td className="font-medium">{userLabel(r.user)}</Td>
-                <Td className="text-ink-2">{r.user.username ?? r.user.email}</Td>
-                <Td><Badge tone={r.role === "contributor" ? "outline" : "neutral"}>{roleLabel[r.role]}</Badge></Td>
+                <Td className="min-w-48">
+                  <UserCell name={userLabel(r.user)} sub={r.user.username ?? r.user.email} />
+                </Td>
+                <Td className="max-sm:hidden"><Badge tone={r.role === "contributor" ? "outline" : "neutral"}>{roleLabel[r.role]}</Badge></Td>
                 {teamEvent && (
-                  <Td>
+                  <Td className="max-md:hidden">
                     {r.team ? (
                       <span className="inline-flex items-center gap-2">
                         {r.team.name}
@@ -39,7 +40,7 @@ export function CompetitorsTable({ rows, teamEvent }: { rows: CompetitorRow[]; t
                     )}
                   </Td>
                 )}
-                <Td numeric>{formatNumber(r.score)}</Td>
+                <Td numeric className="font-display font-bold">{formatNumber(r.score)}</Td>
               </Tr>
             ))}
           </TBody>
@@ -57,18 +58,18 @@ export function TeamsTable({ rows, showEvent, linkable = true }: { rows: TeamRow
         <tr>
           <Th>ทีม</Th>
           {showEvent && <Th>การแข่งขัน</Th>}
-          <Th>สมาชิก</Th>
+          <Th className="max-sm:hidden">สมาชิก</Th>
           <Th>สถานะ</Th>
         </tr>
       </THead>
       <TBody>
         {rows.map((t) => (
           <Tr key={t.id}>
-            <Td className="font-medium">
+            <Td className="font-semibold">
               {linkable ? <Link href={`/admin/teams/${t.id}`} className="underline-offset-2 hover:underline">{t.name}</Link> : t.name}
             </Td>
             {showEvent && <Td>{t.event.name}</Td>}
-            <Td className="min-w-48 text-ink-2">{t.members.map((m) => userLabel(m.user)).join(", ") || "-"}</Td>
+            <Td className="min-w-48 text-ink-2 max-sm:hidden">{t.members.map((m) => userLabel(m.user)).join(", ") || "-"}</Td>
             <Td>{t.status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ลบแล้ว</Badge>}</Td>
           </Tr>
         ))}
@@ -87,10 +88,10 @@ export function LedgerTable({ eventId, rows, readOnly }: { eventId: string; rows
         <tr>
           <Th>เวลา</Th>
           <Th>ผู้เล่น</Th>
-          <Th>ทีม</Th>
-          <Th>โจทย์</Th>
-          {!readOnly && <Th>คำตอบ</Th>}
-          <Th>ผล</Th>
+          <Th className="max-md:hidden">ทีม</Th>
+          <Th className="max-md:hidden">โจทย์</Th>
+          {!readOnly && <Th className="max-lg:hidden">คำตอบ</Th>}
+          <Th className="max-sm:hidden">ผล</Th>
           <Th numeric>คะแนน</Th>
           {!readOnly && <Th><span className="sr-only">การจัดการ</span></Th>}
         </tr>
@@ -98,15 +99,15 @@ export function LedgerTable({ eventId, rows, readOnly }: { eventId: string; rows
       <TBody>
         {rows.map((r) => (
           <Tr key={r.id}>
-            <Td className="whitespace-nowrap">{formatDateTime(r.createdAt)}</Td>
-            <Td className="font-medium">{userLabel(r.user)}</Td>
-            <Td>{r.team?.name ?? <span className="text-ink-2">-</span>}</Td>
-            <Td className="min-w-40">{r.eventChallenge.challenge.name}</Td>
-            {!readOnly && <Td className="max-w-64 font-mono text-xs break-all">{r.answer || <span className="font-sans text-ink-2">-</span>}</Td>}
-            <Td><Badge tone={txTone[r.status]}>{txStatusLabel[r.status]}</Badge></Td>
-            <Td numeric>{r.score > 0 ? `+${r.score}` : r.score}</Td>
+            <Td className="text-sm whitespace-nowrap text-ink-2 tabular-nums">{formatDateTime(r.createdAt)}</Td>
+            <Td className="font-semibold">{userLabel(r.user)}</Td>
+            <Td className="max-md:hidden">{r.team?.name ?? <span className="text-ink-2">-</span>}</Td>
+            <Td className="min-w-40 max-md:hidden">{r.eventChallenge.challenge.name}</Td>
+            {!readOnly && <Td className="max-w-64 font-mono text-sm break-all max-lg:hidden">{r.answer || <span className="font-sans text-ink-2">-</span>}</Td>}
+            <Td className="max-sm:hidden"><Badge tone={txTone[r.status]}>{txStatusLabel[r.status]}</Badge></Td>
+            <Td numeric className="font-display font-bold">{r.score > 0 ? `+${r.score}` : r.score}</Td>
             {!readOnly && (
-              <Td className="text-right">
+              <Td>
                 <DeleteTxButton eventId={eventId} txId={r.id} who={userLabel(r.user)} />
               </Td>
             )}

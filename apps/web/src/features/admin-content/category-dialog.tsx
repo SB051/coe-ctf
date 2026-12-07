@@ -1,7 +1,8 @@
 "use client";
+import { PencilSimple, Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Dialog, FormField, Input, useToast } from "@/components/ui";
+import { Button, Dialog, FormField, iconAction, Input, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { apiMessage } from "./list-query";
 
@@ -28,11 +29,19 @@ export function CategoryDialog({ category }: { category?: { id: string; name: st
   }
 
   const title = category ? "แก้ไขหมวดหมู่" : "สร้างหมวดหมู่";
+  const show = () => (setError(undefined), setOpen(true));
   return (
     <>
-      <Button size={category ? "sm" : "md"} variant={category ? "ghost" : "primary"} onClick={() => (setError(undefined), setOpen(true))}>
-        {category ? "แก้ไข" : "สร้างหมวดหมู่"}
-      </Button>
+      {category ? (
+        <button type="button" className={iconAction} aria-label={`แก้ไข ${category.name}`} title="แก้ไข" onClick={show}>
+          <PencilSimple size={20} aria-hidden />
+        </button>
+      ) : (
+        <Button onClick={show}>
+          <Plus size={18} aria-hidden />
+          สร้างหมวดหมู่
+        </Button>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} title={title}>
         {open && (
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { ButtonLink, Panel } from "@/components/ui";
+import { Panel } from "@/components/ui";
 import { LevelEditor } from "@/features/admin-courses/level-editor";
 import { serverApi } from "@/lib/api-server";
 
@@ -13,11 +13,12 @@ export default async function LevelConfigPage() {
   return (
     <>
       <AdminPageHeader
+        back={{ href: "/admin/courses", label: "คอร์สเรียน" }}
+       
         title="ระดับและ EXP"
         description="ผู้เรียนเริ่มที่ระดับ 0 และขึ้นระดับเมื่อ EXP สะสมถึงค่าที่กำหนด ค่าของแต่ละระดับต้องมากกว่าระดับก่อนหน้า"
-        actions={<ButtonLink href="/admin/courses" variant="ghost">กลับไปที่คอร์สเรียน</ButtonLink>}
       />
-      <Panel className="max-w-2xl">
+      <Panel flush className="max-w-2xl">
         <LevelEditor initial={data.thresholds} />
       </Panel>
     </>

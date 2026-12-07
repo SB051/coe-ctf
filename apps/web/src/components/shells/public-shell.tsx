@@ -13,12 +13,16 @@ const links = [
 export function PublicShell({ user, children }: { user: SessionUser | null; children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6 lg:px-8">
+      <header className="border-b border-line bg-paper">
+        <div className="mx-auto flex h-17 max-w-7xl items-center gap-3 px-4 md:gap-6 md:px-10">
           <Wordmark />
-          <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 sm:flex">
+          <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} className="flex h-10 items-center rounded-control px-3 text-sm text-ink-2 hover:bg-raised hover:text-ink">
+              <Link
+                key={l.href}
+                href={l.href}
+                className="flex h-10 items-center rounded-lg px-3.5 text-base font-medium whitespace-nowrap text-ink-2 transition-colors duration-120 hover:bg-raised hover:text-ink"
+              >
                 {l.label}
               </Link>
             ))}
@@ -26,15 +30,17 @@ export function PublicShell({ user, children }: { user: SessionUser | null; chil
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
             {user ? (
-              <ButtonLink href={user.roles.includes("admin") ? "/admin" : "/home"} size="sm">
-                ไปที่แดชบอร์ด
-              </ButtonLink>
+              <ButtonLink href={user.roles.includes("admin") ? "/admin" : "/home"}>ไปที่แดชบอร์ด</ButtonLink>
             ) : (
               <>
-                <Link href="/register" className="hidden h-9 items-center rounded-control px-3 text-sm text-ink-2 hover:text-ink sm:flex">
+                <ButtonLink href="/login" variant="secondary" className="max-sm:hidden">
+                  เข้าสู่ระบบ
+                </ButtonLink>
+                <ButtonLink href="/register" className="max-sm:hidden">
                   สมัครสมาชิก
-                </Link>
-                <ButtonLink href="/login" size="sm">
+                </ButtonLink>
+                {/* Phones: one button; the login page links to registration. */}
+                <ButtonLink href="/login" className="sm:hidden">
                   เข้าสู่ระบบ
                 </ButtonLink>
               </>
@@ -42,9 +48,12 @@ export function PublicShell({ user, children }: { user: SessionUser | null; chil
           </div>
         </div>
       </header>
-      <main id="main" className="flex-1">{children}</main>
+      {/* One page container for every public page; a page with a [data-wide] root (projector scoreboard) widens it. */}
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 md:px-10 has-[>[data-wide]]:max-w-[120rem] has-[>[data-wide]]:xl:px-16">
+        {children}
+      </main>
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-ink-2 sm:flex-row sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-6 text-label text-ink-2 md:px-10">
           <p>CoE CTF ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยสงขลานครินทร์</p>
           <p>แพลตฟอร์มฝึกและแข่งขันความปลอดภัยไซเบอร์</p>
         </div>

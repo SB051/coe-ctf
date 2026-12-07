@@ -1,7 +1,6 @@
 "use client";
-import { CheckCircle, WarningCircle, X } from "@phosphor-icons/react";
+import { CheckCircle, Info, WarningCircle, X } from "@phosphor-icons/react";
 import { createContext, useCallback, useContext, useState } from "react";
-import { cn } from "@/lib/cn";
 
 type Toast = { id: number; tone: "ok" | "fault" | "neutral"; message: string };
 const Ctx = createContext<(message: string, tone?: Toast["tone"]) => void>(() => {});
@@ -27,22 +26,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={cn(
-              "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-panel border border-line-strong border-l-4 bg-surface px-4 py-3 text-ink shadow-(--float-shadow) animate-[toast-in_180ms_var(--ease-snap)]",
-              t.tone === "ok" && "border-l-accent",
-              t.tone === "fault" && "border-l-danger",
-              t.tone === "neutral" && "border-l-ink-2",
-            )}
+            className="pointer-events-auto flex min-h-13 w-full items-center gap-3 rounded-xl border border-line-strong bg-raised py-2.5 pr-2.5 pl-4 text-base text-ink animate-[toast-in_240ms_var(--ease-snap)] sm:max-w-[420px]"
           >
-            {t.tone === "fault" ? <WarningCircle size={20} className="mt-0.5 shrink-0 text-danger" /> : <CheckCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-accent" />}
-            <p className="flex-1 text-sm">{t.message}</p>
-            <button type="button" onClick={() => dismiss(t.id)} aria-label="ปิดข้อความ" className="-m-1 grid size-8 place-items-center rounded-control text-ink-2 hover:text-ink">
-              <X size={16} />
+            {t.tone === "fault" ? (
+              <WarningCircle size={22} aria-hidden className="shrink-0 text-danger" />
+            ) : t.tone === "ok" ? (
+              <CheckCircle size={22} weight="fill" aria-hidden className="shrink-0 text-accent" />
+            ) : (
+              <Info size={22} aria-hidden className="shrink-0 text-ink-2" />
+            )}
+            <p className="flex-1">{t.message}</p>
+            <button type="button" onClick={() => dismiss(t.id)} aria-label="ปิดข้อความ" className="grid size-10 shrink-0 place-items-center rounded-control text-ink transition-colors duration-120 hover:bg-surface">
+              <X size={18} />
             </button>
           </div>
         ))}
       </div>
-      <style>{`@keyframes toast-in{from{opacity:0;transform:translateY(8px)}}`}</style>
+      <style>{`@keyframes toast-in{from{opacity:0;transform:translateY(16px)}}`}</style>
     </Ctx.Provider>
   );
 }

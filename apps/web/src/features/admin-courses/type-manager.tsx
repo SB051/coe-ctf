@@ -1,7 +1,8 @@
 "use client";
+import { Plus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Dialog, EmptyState, FormField, Input, Table, TBody, Td, Th, THead, Tr, useToast } from "@/components/ui";
+import { Badge, Button, Dialog, EmptyState, FormField, Input, Panel, Table, TBody, Td, Th, THead, Tr, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { errorMessage } from "./logic";
 
@@ -43,36 +44,44 @@ export function TypeManager({ types }: { types: CourseType[] }) {
 
   return (
     <>
-      <div className="mb-4">
-        <Button onClick={() => open("new")}>เพิ่มประเภทคอร์ส</Button>
+      <div className="flex flex-col gap-5">
+        <div>
+          <Button onClick={() => open("new")}><Plus aria-hidden size={18} />เพิ่มประเภทคอร์ส</Button>
+        </div>
+        <Panel flush>
+          {types.length === 0 ? (
+            <EmptyState title="ยังไม่มีประเภทคอร์ส" description="เพิ่มประเภทแรกก่อนสร้างคอร์ส เช่น Web Security" />
+          ) : (
+            <Table caption="ประเภทคอร์ส">
+              <THead>
+                <tr>
+                  <Th>ชื่อประเภท</Th>
+                  <Th numeric>จำนวนคอร์ส</Th>
+                  <Th>สถานะ</Th>
+                  <Th><span className="sr-only">จัดการ</span></Th>
+                </tr>
+              </THead>
+              <TBody>
+                {types.map((t) => (
+                  <Tr key={t.id}>
+                    <Td className="font-semibold break-words">{t.name}</Td>
+                    <Td numeric>{t._count.courses}</Td>
+                    <Td>{t.status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</Td>
+                    <Td>
+                      <div className="flex justify-end gap-1 whitespace-nowrap">
+                        <Button size="sm" variant="ghost" onClick={() => open(t)} aria-label={`แก้ไข ${t.name}`}>แก้ไข</Button>
+                        <Button size="sm" variant="ghost" onClick={() => toggle(t)} aria-label={`${t.status === "active" ? "ปิดใช้งาน" : "เปิดใช้งาน"} ${t.name}`}>
+                          {t.status === "active" ? "ปิดใช้งาน" : "เปิดใช้งาน"}
+                        </Button>
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </Panel>
       </div>
-      {types.length === 0 ? (
-        <EmptyState title="ยังไม่มีประเภทคอร์ส" description="เพิ่มประเภทแรกก่อนสร้างคอร์ส เช่น Web Security" />
-      ) : (
-        <Table caption="ประเภทคอร์ส">
-          <THead>
-            <tr>
-              <Th>ชื่อประเภท</Th>
-              <Th numeric>จำนวนคอร์ส</Th>
-              <Th>สถานะ</Th>
-              <Th><span className="sr-only">จัดการ</span></Th>
-            </tr>
-          </THead>
-          <TBody>
-            {types.map((t) => (
-              <Tr key={t.id}>
-                <Td className="font-medium">{t.name}</Td>
-                <Td numeric>{t._count.courses}</Td>
-                <Td>{t.status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ปิดใช้งาน</Badge>}</Td>
-                <Td className="text-right whitespace-nowrap">
-                  <Button size="sm" variant="ghost" onClick={() => open(t)}>แก้ไข</Button>
-                  <Button size="sm" variant="ghost" onClick={() => toggle(t)}>{t.status === "active" ? "ปิดใช้งาน" : "เปิดใช้งาน"}</Button>
-                </Td>
-              </Tr>
-            ))}
-          </TBody>
-        </Table>
-      )}
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "เพิ่มประเภทคอร์ส" : "แก้ไขประเภทคอร์ส"}>
         {editing !== null && (
           <form noValidate onSubmit={save} className="flex flex-col gap-4">
@@ -80,7 +89,7 @@ export function TypeManager({ types }: { types: CourseType[] }) {
               <Input name="name" defaultValue={editing === "new" ? "" : editing.name} maxLength={255} autoFocus />
             </FormField>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setEditing(null)}>ยกเลิก</Button>
+              <Button variant="secondary" onClick={() => setEditing(null)}>ยกเลิก</Button>
               <Button type="submit" loading={busy}>บันทึก</Button>
             </div>
           </form>

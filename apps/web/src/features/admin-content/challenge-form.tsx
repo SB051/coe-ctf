@@ -1,8 +1,10 @@
 "use client";
+import { FloppyDisk } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, FormField, Input, Select, Textarea, useToast } from "@/components/ui";
+import { Button, ButtonLink, FormField, Input, Note, Panel, Select, Textarea, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { fileInput } from "./list-parts";
 import { apiMessage } from "./list-query";
 
 type Challenge = {
@@ -53,50 +55,64 @@ export function ChallengeForm({ challenge, categories }: { challenge?: Challenge
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-      {errors.form && (
-        <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger sm:col-span-2">{errors.form}</p>
-      )}
-      <FormField label="ชื่อโจทย์" error={errors.name} required className="sm:col-span-2">
-        <Input name="name" defaultValue={challenge?.name} maxLength={256} />
-      </FormField>
-      <FormField label="หมวดหมู่" error={errors.categoryId} required>
-        <Select name="categoryId" defaultValue={challenge?.categoryId ?? ""}>
-          <option value="">เลือกหมวดหมู่</option>
-          {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </Select>
-      </FormField>
-      <FormField label="ระดับความยาก">
-        <Select name="hardLevel" defaultValue={challenge?.hardLevel ?? ""}>
-          <option value="">ไม่ระบุ</option>
-          <option value="easy">ง่าย</option>
-          <option value="medium">ปานกลาง</option>
-          <option value="hard">ยาก</option>
-        </Select>
-      </FormField>
-      <FormField label="รายละเอียดโจทย์" className="sm:col-span-2">
-        <Textarea name="description" defaultValue={challenge?.description} rows={6} />
-      </FormField>
-      <FormField label="คำใบ้" hint="ผู้เล่นเปิดดูได้ในการแข่งขัน อาจถูกหักคะแนนตามที่ตั้งไว้" className="sm:col-span-2">
-        <Textarea name="hint" defaultValue={challenge?.hint} rows={3} />
-      </FormField>
-      <FormField label="รูปแบบคำตอบ">
-        <Select name="answerType" defaultValue={challenge?.answerType ?? "flag"}>
-          <option value="flag">flag (PREFIX{"{คำตอบ}"})</option>
-          <option value="plaintext">ข้อความตรงตัว</option>
-        </Select>
-      </FormField>
-      <FormField label="คำตอบ" hint="แบบ flag ใส่เฉพาะข้อความในวงเล็บปีกกา ตรวจแบบตรงตัวทุกตัวอักษร" error={errors.answer} required>
-        <Input name="answer" defaultValue={challenge?.answer} maxLength={512} className="font-mono" autoComplete="off" spellCheck={false} />
-      </FormField>
-      <FormField label="ลิงก์โจทย์" hint="เว็บหรือเซิร์ฟเวอร์ของโจทย์ ถ้ามี" className="sm:col-span-2">
-        <Input name="challengeUrl" defaultValue={challenge?.challengeUrl} type="url" inputMode="url" className="font-mono" />
-      </FormField>
-      <FormField label="แนบไฟล์" hint="เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 50 MB ผู้เล่นจะได้ไฟล์เป็นการดาวน์โหลดเสมอ" className="sm:col-span-2">
-        <Input name="files" type="file" multiple className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1" />
-      </FormField>
-      <div className="sm:col-span-2">
-        <Button type="submit" loading={busy}>{challenge ? "บันทึกโจทย์" : "สร้างโจทย์"}</Button>
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      {errors.form && <Note tone="fault" role="alert">{errors.form}</Note>}
+      <Panel title="ข้อมูลโจทย์">
+        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+          <FormField label="ชื่อโจทย์" error={errors.name} required className="sm:col-span-2">
+            <Input name="name" defaultValue={challenge?.name} maxLength={256} />
+          </FormField>
+          <FormField label="หมวดหมู่" error={errors.categoryId} required>
+            <Select name="categoryId" defaultValue={challenge?.categoryId ?? ""}>
+              <option value="">เลือกหมวดหมู่</option>
+              {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </FormField>
+          <FormField label="ระดับความยาก">
+            <Select name="hardLevel" defaultValue={challenge?.hardLevel ?? ""}>
+              <option value="">ไม่ระบุ</option>
+              <option value="easy">ง่าย</option>
+              <option value="medium">ปานกลาง</option>
+              <option value="hard">ยาก</option>
+            </Select>
+          </FormField>
+          <FormField label="รายละเอียดโจทย์" hint="ผู้เล่นเห็นในหน้าต่างโจทย์" className="sm:col-span-2">
+            <Textarea name="description" defaultValue={challenge?.description} rows={6} />
+          </FormField>
+          <FormField label="ลิงก์โจทย์" hint="เว็บหรือเซิร์ฟเวอร์ของโจทย์ ถ้ามี" className="sm:col-span-2">
+            <Input name="challengeUrl" defaultValue={challenge?.challengeUrl} type="url" inputMode="url" className="font-mono" />
+          </FormField>
+        </div>
+      </Panel>
+      <Panel title="คำตอบ" description="แบบ flag ใส่เฉพาะข้อความในวงเล็บปีกกา ตรวจแบบตรงตัวทุกตัวอักษร">
+        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+          <FormField label="รูปแบบคำตอบ">
+            <Select name="answerType" defaultValue={challenge?.answerType ?? "flag"}>
+              <option value="flag">flag (PREFIX{"{คำตอบ}"})</option>
+              <option value="plaintext">ข้อความตรงตัว</option>
+            </Select>
+          </FormField>
+          <FormField label="คำตอบ" error={errors.answer} required>
+            <Input name="answer" defaultValue={challenge?.answer} maxLength={512} className="font-mono" autoComplete="off" spellCheck={false} />
+          </FormField>
+        </div>
+      </Panel>
+      <Panel title="คำใบ้" description="ผู้เล่นเปิดดูได้ในการแข่งขัน อาจถูกหักคะแนนตามที่ตั้งไว้">
+        <FormField label="ข้อความคำใบ้">
+          <Textarea name="hint" defaultValue={challenge?.hint} rows={3} />
+        </FormField>
+      </Panel>
+      <Panel title="แนบไฟล์" description={challenge ? "ไฟล์ที่เลือกจะถูกเพิ่มเมื่อบันทึก" : undefined}>
+        <FormField label="เลือกไฟล์" hint="เลือกได้หลายไฟล์ ไฟล์ละไม่เกิน 50 MB ผู้เล่นจะได้ไฟล์เป็นการดาวน์โหลดเสมอ">
+          <Input name="files" type="file" multiple className={fileInput} />
+        </FormField>
+      </Panel>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+        <ButtonLink href="/admin/challenges" variant="ghost">ยกเลิก</ButtonLink>
+        <Button type="submit" loading={busy}>
+          <FloppyDisk size={18} aria-hidden />
+          {challenge ? "บันทึกโจทย์" : "สร้างโจทย์"}
+        </Button>
       </div>
     </form>
   );

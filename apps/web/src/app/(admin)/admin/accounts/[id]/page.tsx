@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { Badge, ButtonLink, Panel } from "@/components/ui";
+import { Badge, Panel } from "@/components/ui";
 import { roleLabel, statusLabel, statusTone } from "@/features/admin-users/logic";
 import { UserActions } from "@/features/admin-users/user-actions";
 import { UserForm } from "@/features/admin-users/user-form";
@@ -38,25 +38,10 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <AdminPageHeader
-        title={u.name || u.username || "ผู้ใช้"}
-        description={u.email}
-        actions={<ButtonLink href="/admin/accounts" variant="secondary">กลับไปรายชื่อ</ButtonLink>}
-      />
-      <div className="flex flex-col gap-6">
-        <Panel title="ข้อมูลบัญชี">
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
-            {facts.map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-sm text-ink-2">{k}</dt>
-                <dd className="-mt-2 sm:mt-0">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-        <Panel title="จัดการบัญชี">
-          <UserActions user={u} isSelf={u.id === me.id} />
-        </Panel>
-        <Panel title="แก้ไขข้อมูล" description="รหัสผ่านแก้ที่นี่ไม่ได้ ใช้ปุ่มรีเซ็ตรหัสผ่านด้านบน">
+        back={{ href: "/admin/accounts", label: "บัญชีผู้ใช้" }}
+        title={u.name || u.username || "ผู้ใช้"} description={u.email} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Panel title="แก้ไขข้อมูล" description="รหัสผ่านแก้ที่นี่ไม่ได้ ใช้ปุ่มรีเซ็ตรหัสผ่านในส่วนจัดการบัญชี" className="order-2 lg:order-1">
           <UserForm
             key={u.updatedAt.toString()}
             userId={u.id}
@@ -64,6 +49,21 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             initial={{ ...u, username: u.username ?? "", organizationId: u.organization?.id ?? "" }}
           />
         </Panel>
+        <div className="order-1 flex min-w-0 flex-col gap-6 lg:order-2">
+          <Panel title="ข้อมูลบัญชี">
+            <dl className="-my-3">
+              {facts.map(([k, v]) => (
+                <div key={k} className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-3 first:border-t-0">
+                  <dt className="text-label text-ink-2">{k}</dt>
+                  <dd className="min-w-0 text-right break-words">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+          <Panel title="จัดการบัญชี">
+            <UserActions user={u} isSelf={u.id === me.id} />
+          </Panel>
+        </div>
       </div>
     </>
   );

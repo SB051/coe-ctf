@@ -1,6 +1,6 @@
 "use client";
 import { useId, useRef, useState } from "react";
-import { cn } from "@/lib/cn";
+import { pillClass } from "./button";
 
 type Tab = { id: string; label: React.ReactNode; content: React.ReactNode };
 
@@ -21,7 +21,7 @@ export function Tabs({ tabs, defaultId, className }: { tabs: Tab[]; defaultId?: 
 
   return (
     <div className={className}>
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" className="flex flex-wrap gap-1.5">
         {tabs.map((t, i) => {
           const selected = t.id === active;
           return (
@@ -38,10 +38,7 @@ export function Tabs({ tabs, defaultId, className }: { tabs: Tab[]; defaultId?: 
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(t.id)}
               onKeyDown={(e) => onKey(e, i)}
-              className={cn(
-                "relative -mb-px h-11 shrink-0 border-b-2 px-3 text-sm font-medium transition-colors duration-[120ms]",
-                selected ? "border-accent text-ink" : "border-transparent text-ink-2 hover:text-ink",
-              )}
+              className={pillClass(selected)}
             >
               {t.label}
             </button>
@@ -49,7 +46,7 @@ export function Tabs({ tabs, defaultId, className }: { tabs: Tab[]; defaultId?: 
         })}
       </div>
       {tabs.map((t) => (
-        <div key={t.id} role="tabpanel" id={`${base}-panel-${t.id}`} aria-labelledby={`${base}-tab-${t.id}`} hidden={t.id !== active} tabIndex={0} className="pt-4 focus-visible:outline-offset-4">
+        <div key={t.id} role="tabpanel" id={`${base}-panel-${t.id}`} aria-labelledby={`${base}-tab-${t.id}`} hidden={t.id !== active} tabIndex={0} className="pt-5 focus-visible:outline-offset-4">
           {t.content}
         </div>
       ))}

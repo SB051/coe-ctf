@@ -1,8 +1,10 @@
 "use client";
+import { FloppyDisk } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, FormField, Input, Textarea, useToast } from "@/components/ui";
+import { Button, ButtonLink, FormField, Input, Note, Textarea, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { fileInput } from "./list-parts";
 import { apiMessage } from "./list-query";
 
 type Org = { id: string; name: string; description: string; province: string; logoUrl: string | null };
@@ -47,8 +49,8 @@ export function OrganizationForm({ org }: { org?: Org }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      {errors.form && <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger">{errors.form}</p>}
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      {errors.form && <Note tone="fault" role="alert">{errors.form}</Note>}
       <FormField label="ชื่อหน่วยงาน" hint="4-255 ตัวอักษร" error={errors.name} required>
         <Input name="name" defaultValue={org?.name} maxLength={255} />
       </FormField>
@@ -61,14 +63,18 @@ export function OrganizationForm({ org }: { org?: Org }) {
       <div className="flex items-start gap-4">
         {org?.logoUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- signed MinIO URL behind a redirect, not optimisable
-          <img src={org.logoUrl} alt={`โลโก้ ${org.name}`} className="size-20 shrink-0 rounded-panel border border-line bg-raised object-contain" />
+          <img src={org.logoUrl} alt={`โลโก้ ${org.name}`} className="size-20 shrink-0 rounded-xl border border-line bg-paper object-contain" />
         )}
         <FormField label={org?.logoUrl ? "เปลี่ยนโลโก้" : "โลโก้"} hint="PNG, JPEG, WebP หรือ GIF ไม่เกิน 5 MB" error={errors.image} className="min-w-0 flex-1">
-          <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="py-1.5 file:mr-3 file:rounded-control file:border-0 file:bg-raised file:px-3 file:py-1" />
+          <Input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className={fileInput} />
         </FormField>
       </div>
-      <div>
-        <Button type="submit" loading={busy}>{org ? "บันทึกหน่วยงาน" : "สร้างหน่วยงาน"}</Button>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+        <ButtonLink href="/admin/organizations" variant="ghost">ยกเลิก</ButtonLink>
+        <Button type="submit" loading={busy}>
+          <FloppyDisk size={18} aria-hidden />
+          {org ? "บันทึกหน่วยงาน" : "สร้างหน่วยงาน"}
+        </Button>
       </div>
     </form>
   );

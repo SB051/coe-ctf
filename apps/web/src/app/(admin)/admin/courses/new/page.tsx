@@ -13,8 +13,10 @@ export default async function NewCoursePage() {
   const hasType = data.types.some((t) => t.status === "active");
   return (
     <>
-      <AdminPageHeader title="สร้างคอร์ส" />
-      <Panel>
+      <AdminPageHeader
+        back={{ href: "/admin/courses", label: "คอร์สเรียน" }}
+        title="สร้างคอร์ส" description="สร้างคอร์สก่อน แล้วเพิ่มบทเรียนและคำถามในหน้าถัดไป" />
+      <Panel className="max-w-3xl">
         {hasType ? (
           <CourseForm types={data.types} owners={data.owners} />
         ) : (

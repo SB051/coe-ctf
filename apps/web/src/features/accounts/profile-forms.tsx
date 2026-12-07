@@ -1,4 +1,5 @@
 "use client";
+import { WarningCircle } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -40,6 +41,8 @@ function useSubmit(done: { toast: string; to: string }) {
   }
   return { busy, error, fields, setFields, run };
 }
+
+const actionRow = "mt-2 flex flex-wrap justify-end gap-2";
 
 function OrganizationSelect({ orgs, current, allowNone, error }: { orgs: OrganizationOption[]; current: Profile["organization"]; allowNone: boolean; error?: string }) {
   // A deactivated current org stays selectable for this user only, so saving other fields keeps it.
@@ -83,16 +86,17 @@ export function AvatarUpload({ profile }: { profile: Profile }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <Avatar url={url} name={profile.name || profile.username || "?"} size={88} />
+    <div className="flex flex-wrap items-center gap-5">
+      <Avatar url={url} name={profile.name || profile.username || "?"} size={80} />
       <div className="flex min-w-0 flex-col gap-2">
         <input ref={input} type="file" accept={AVATAR_TYPES.join(",")} className="sr-only" tabIndex={-1} aria-hidden onChange={onPick} />
         <Button variant="secondary" size="sm" loading={busy} onClick={() => input.current?.click()} className="self-start">
           {url ? "เปลี่ยนรูปโปรไฟล์" : "อัปโหลดรูปโปรไฟล์"}
         </Button>
-        <p className="text-xs text-ink-2">PNG, JPEG หรือ WebP ไม่เกิน 2 MB แนะนำรูปสี่เหลี่ยมจัตุรัส</p>
+        <p className="text-sm text-ink-2">PNG, JPEG หรือ WebP ไม่เกิน 2 MB แนะนำรูปสี่เหลี่ยมจัตุรัส</p>
         {error && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="flex items-center gap-1.5 text-sm text-danger">
+            <WarningCircle size={16} aria-hidden className="shrink-0" />
             {error}
           </p>
         )}
@@ -134,13 +138,13 @@ export function ProfileForm({ profile, orgs }: { profile: Profile; orgs: Organiz
         <Input name="phoneNumber" defaultValue={profile.phoneNumber} inputMode="numeric" maxLength={10} autoComplete="tel-national" />
       </FormField>
       <OrganizationSelect orgs={orgs} current={profile.organization} allowNone error={s.fields.organizationId} />
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="submit" loading={s.busy}>
-          บันทึก
-        </Button>
+      <div className={actionRow}>
         <ButtonLink href="/profile" variant="ghost">
           ยกเลิก
         </ButtonLink>
+        <Button type="submit" loading={s.busy}>
+          บันทึก
+        </Button>
       </div>
     </form>
   );
@@ -160,9 +164,11 @@ export function SetupForm({ profile, orgs }: { profile: Profile; orgs: Organizat
         <Input name="name" defaultValue={profile.name} maxLength={255} autoComplete="nickname" autoFocus />
       </FormField>
       <OrganizationSelect orgs={orgs} current={profile.organization} allowNone error={s.fields.organizationId} />
-      <Button type="submit" loading={s.busy} className="mt-2 self-start">
-        เริ่มใช้งาน
-      </Button>
+      <div className="mt-2 flex justify-end border-t border-line pt-4">
+        <Button type="submit" loading={s.busy}>
+          เริ่มใช้งาน
+        </Button>
+      </div>
     </form>
   );
 }
@@ -179,13 +185,13 @@ export function OrganizationForm({ profile, orgs }: { profile: Profile; orgs: Or
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <FormError message={s.error} />
       <OrganizationSelect orgs={orgs} current={profile.organization} allowNone={false} error={s.fields.organizationId} />
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="submit" loading={s.busy}>
-          บันทึก
-        </Button>
+      <div className={actionRow}>
         <ButtonLink href="/profile" variant="ghost">
           ยกเลิก
         </ButtonLink>
+        <Button type="submit" loading={s.busy}>
+          บันทึก
+        </Button>
       </div>
     </form>
   );
@@ -223,15 +229,15 @@ export function PasswordForm({ hasPassword, forced = false }: { hasPassword: boo
       <FormField label="ยืนยันรหัสผ่านใหม่" error={s.fields.confirmPassword} required>
         <Input name="confirmPassword" type="password" autoComplete="new-password" maxLength={128} />
       </FormField>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="submit" loading={s.busy}>
-          {hasPassword ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}
-        </Button>
+      <div className={actionRow}>
         {!forced && (
           <ButtonLink href="/profile" variant="ghost">
             ยกเลิก
           </ButtonLink>
         )}
+        <Button type="submit" loading={s.busy}>
+          {hasPassword ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}
+        </Button>
       </div>
     </form>
   );

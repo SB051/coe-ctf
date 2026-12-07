@@ -25,11 +25,11 @@ export function countdown(ms: number): string | null {
 
 type Phase = { registrationOpen: boolean; started: boolean; running: boolean; ended: boolean };
 /** One short status for an event, used by lists and badges. */
-export function eventStatus(p: Phase): { label: string; tone: "strong" | "accent" | "neutral" | "outline" } {
+export function eventStatus(p: Phase): { label: string; tone: "strong" | "accent" | "neutral" } {
   if (p.running) return { label: "กำลังแข่ง", tone: "strong" };
   if (p.ended) return { label: "จบแล้ว", tone: "neutral" };
   if (p.registrationOpen) return { label: "เปิดรับสมัคร", tone: "accent" };
-  return { label: "เร็ว ๆ นี้", tone: "outline" };
+  return { label: "เร็ว ๆ นี้", tone: "neutral" };
 }
 
 /** Group challenges by their category, keeping the API order; index = stable category position. */

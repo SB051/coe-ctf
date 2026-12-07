@@ -1,7 +1,8 @@
 "use client";
+import { Trash } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Dialog, useToast } from "@/components/ui";
+import { Button, Dialog, iconAction, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { apiMessage } from "./list-query";
 
@@ -12,8 +13,8 @@ const kinds = {
   media: { noun: "ไฟล์สื่อ", del: (id: string) => api.admin.media({ id }).delete(), rec: (id: string) => api.admin.media({ id }).recover.post() },
 };
 
-/** Soft delete (with confirm) or recover button for one row. */
-export function StatusAction({ kind, id, name, status }: { kind: keyof typeof kinds; id: string; name: string; status: string }) {
+/** Soft delete (with confirm) or recover button for one row. `labelled` shows a text button (page headers) instead of the row icon. */
+export function StatusAction({ kind, id, name, status, labelled }: { kind: keyof typeof kinds; id: string; name: string; status: string; labelled?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -32,17 +33,25 @@ export function StatusAction({ kind, id, name, status }: { kind: keyof typeof ki
 
   if (status !== "active")
     return (
-      <Button size="sm" variant="secondary" loading={busy} onClick={() => run("rec")}>
+      <Button size={labelled ? "md" : "sm"} variant="secondary" loading={busy} onClick={() => run("rec")} aria-label={labelled ? undefined : `กู้คืน ${name}`}>
         กู้คืน
       </Button>
     );
   return (
     <>
-      <Button size="sm" variant="ghost" className="text-danger" onClick={() => setOpen(true)}>
-        ลบ
-      </Button>
+      {labelled ? (
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          <Trash size={18} aria-hidden />
+          ลบ{k.noun}
+        </Button>
+      ) : (
+        <button type="button" className={iconAction} aria-label={`ลบ ${name}`} title="ลบ" onClick={() => setOpen(true)}>
+          <Trash size={20} aria-hidden />
+        </button>
+      )}
       <Dialog
         open={open}
+        role="alertdialog"
         onClose={() => setOpen(false)}
         title={`ลบ${k.noun}`}
         description={`ลบ "${name}" ใช่ไหม รายการจะถูกซ่อนและกู้คืนได้ภายหลัง`}

@@ -1,10 +1,12 @@
 "use client";
+import { Plus, Trash, UserMinus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Dialog, FormField, Input, Panel, Table, TBody, Td, Th, THead, Tr, useToast } from "@/components/ui";
+import { Badge, Button, Dialog, FormField, iconAction, Input, Note, Panel, Table, TBody, Td, Th, THead, Tr, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { UserPicker } from "./user-picker";
+import { UserCell } from "./user-cell";
 import { problemOf, userLabel, type TeamRow } from "./utils";
 
 export function CreateTeamForm({ eventId }: { eventId: string }) {
@@ -32,7 +34,10 @@ export function CreateTeamForm({ eventId }: { eventId: string }) {
       <FormField label="ชื่อทีมใหม่" error={error} className="min-w-0 flex-1 basis-56">
         <Input name="name" maxLength={255} />
       </FormField>
-      <Button type="submit" loading={busy}>สร้างทีม</Button>
+      <Button type="submit" loading={busy}>
+        <Plus size={20} aria-hidden />
+        สร้างทีม
+      </Button>
     </form>
   );
 }
@@ -72,9 +77,9 @@ export function TeamEditor({ team }: { team: TeamRow }) {
   return (
     <div className="flex flex-col gap-6">
       {deleted && (
-        <p role="note" className="rounded-control border border-line-strong bg-raised px-3 py-2 text-sm text-ink">
+        <Note tone="warn" role="note">
           ทีมนี้ถูกลบ จึงไม่แสดงในตารางคะแนน กู้คืนเพื่อให้กลับมาแสดง
-        </p>
+        </Note>
       )}
       <Panel
         title="ข้อมูลทีม"
@@ -82,11 +87,14 @@ export function TeamEditor({ team }: { team: TeamRow }) {
           deleted ? (
             <Button size="sm" variant="secondary" loading={busy} onClick={() => run(t.recover.post(), "กู้คืนทีมแล้ว")}>กู้คืนทีม</Button>
           ) : (
-            <Button size="sm" variant="ghost" className="text-danger" onClick={() => setConfirm("delete")}>ลบทีม</Button>
+            <Button size="sm" variant="secondary" onClick={() => setConfirm("delete")}>
+              <Trash size={18} aria-hidden />
+              ลบทีม
+            </Button>
           )
         }
       >
-        <form onSubmit={rename} noValidate className="grid gap-4 md:grid-cols-2">
+        <form onSubmit={rename} noValidate className="grid gap-x-5 gap-y-4 md:grid-cols-2">
           <FormField label="ชื่อทีม" required error={nameError}>
             <Input name="name" defaultValue={team.name} maxLength={255} />
           </FormField>
@@ -100,34 +108,43 @@ export function TeamEditor({ team }: { team: TeamRow }) {
       </Panel>
 
       <Panel title="สมาชิก" description={`${team.members.length} คน · ผู้ใช้อยู่ได้ทีมเดียวต่อการแข่งขัน`} flush>
-        <div className="border-b border-line p-4 sm:p-5">
+        <div className="border-b border-line p-5 sm:p-6">
           <UserPicker label="เพิ่มสมาชิก" exclude={team.members.map((m) => m.userId)} onPick={(u) => run(t.members.post({ userId: u.id }), "เพิ่มสมาชิกแล้ว")} />
         </div>
         {team.members.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-ink-2">ยังไม่มีสมาชิก เพิ่มจากช่องค้นหาด้านบน</p>
+          <p className="px-5 py-6 text-ink-2 sm:px-6">ยังไม่มีสมาชิก เพิ่มจากช่องค้นหาด้านบน</p>
         ) : (
           <Table caption="สมาชิกในทีม">
             <THead>
               <tr>
-                <Th>ชื่อ</Th>
-                <Th>ชื่อผู้ใช้</Th>
-                <Th>เข้าทีมเมื่อ</Th>
+                <Th>สมาชิก</Th>
+                <Th className="max-sm:hidden">เข้าทีมเมื่อ</Th>
                 <Th><span className="sr-only">การจัดการ</span></Th>
               </tr>
             </THead>
             <TBody>
               {team.members.map((m) => (
                 <Tr key={m.userId}>
-                  <Td className="font-medium">
-                    {userLabel(m.user)} {m.userId === team.createdById && <Badge tone="outline">หัวหน้าทีม</Badge>}
+                  <Td className="min-w-48">
+                    <UserCell name={userLabel(m.user)} sub={m.user.username ?? m.user.email}>
+                      {m.userId === team.createdById && <Badge tone="outline">หัวหน้าทีม</Badge>}
+                    </UserCell>
                   </Td>
-                  <Td className="text-ink-2">{m.user.username ?? m.user.email}</Td>
-                  <Td className="whitespace-nowrap">{formatDateTime(m.joinedAt)}</Td>
-                  <Td className="text-right">
+                  <Td className="text-sm whitespace-nowrap text-ink-2 tabular-nums max-sm:hidden">{formatDateTime(m.joinedAt)}</Td>
+                  <Td>
                     {m.userId !== team.createdById && (
-                      <Button size="sm" variant="ghost" className="text-danger" disabled={busy} onClick={() => run(t.members({ userId: m.userId }).delete(), "นำสมาชิกออกแล้ว")}>
-                        นำออก
-                      </Button>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          className={iconAction}
+                          aria-label={`นำ ${userLabel(m.user)} ออกจากทีม`}
+                          title="นำออก"
+                          disabled={busy}
+                          onClick={() => run(t.members({ userId: m.userId }).delete(), "นำสมาชิกออกแล้ว")}
+                        >
+                          <UserMinus size={20} aria-hidden />
+                        </button>
+                      </div>
                     )}
                   </Td>
                 </Tr>
@@ -138,6 +155,7 @@ export function TeamEditor({ team }: { team: TeamRow }) {
       </Panel>
 
       <Dialog
+        role="alertdialog"
         open={confirm === "delete"}
         onClose={() => setConfirm(null)}
         title="ลบทีม"
@@ -176,8 +194,13 @@ export function DeleteTxButton({ eventId, txId, who }: { eventId: string; txId: 
 
   return (
     <>
-      <Button size="sm" variant="ghost" className="text-danger" onClick={() => setOpen(true)}>ลบ</Button>
+      <div className="flex justify-end">
+        <button type="button" className={iconAction} aria-label={`ลบรายการของ ${who}`} title="ลบรายการ" onClick={() => setOpen(true)}>
+          <Trash size={20} aria-hidden />
+        </button>
+      </div>
       <Dialog
+        role="alertdialog"
         open={open}
         onClose={() => setOpen(false)}
         title="ลบรายการคะแนน"

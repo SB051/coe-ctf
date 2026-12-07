@@ -17,11 +17,14 @@ export function ThemeToggle({ className, label }: { className?: string; label?: 
       onClick={toggle}
       aria-label="สลับธีมสว่างหรือมืด"
       title="สลับธีมสว่างหรือมืด"
-      className={cn("flex h-10 min-w-10 items-center justify-center gap-2 rounded-control px-2.5 text-sm text-ink-2 hover:bg-raised hover:text-ink", className)}
+      className={cn(
+        "flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-control border border-line px-2.5 text-label font-medium text-ink transition-colors duration-120 hover:bg-raised",
+        className,
+      )}
     >
       {/* Icon follows the CSS theme, so it is right on the server render too. */}
-      <Sun size={18} aria-hidden className="theme-dark-only" />
-      <Moon size={18} aria-hidden className="theme-light-only" />
+      <Sun size={20} aria-hidden className="theme-dark-only" />
+      <Moon size={20} aria-hidden className="theme-light-only" />
       {label && <span>สลับธีม</span>}
     </button>
   );

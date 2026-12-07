@@ -1,62 +1,110 @@
+import { CaretRight, Plus } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { Badge, ButtonLink, EmptyState, Pagination, Panel, Table, TBody, Td, Th, THead, Tr, CategoryLabel } from "@/components/ui";
-import { GalleryDemo } from "./gallery-demo";
+import { Badge, ButtonLink, EmptyState, Note, Panel, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { typeLabel } from "@/features/admin-events/utils";
+import { serverApi } from "@/lib/api-server";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
-// DEMO page for the admin shell and component gallery. Sample rows; admin slices replace this page.
-const rows = [
-  { name: "Robots ไม่ได้มีไว้กันคน", category: "Web", level: "ง่าย", solves: 41, status: "active" },
-  { name: "สายไฟเส้นที่สาม", category: "Hardware", level: "ยาก", solves: 3, status: "active" },
-  { name: "แพ็กเก็ตหลงทาง", category: "Network", level: "ปานกลาง", solves: 0, status: "deleted" },
-];
+const today = new Intl.DateTimeFormat("th-TH", { dateStyle: "full", timeZone: "Asia/Bangkok" });
 
-export default async function AdminHome({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const page = Math.max(1, Number((await searchParams).page) || 1);
+function phase(e: { status: string; startedAt: Date | string; endedAt: Date | string }, now: number) {
+  if (e.status !== "active") return <Badge>ปิดใช้งาน</Badge>;
+  if (now < new Date(e.startedAt).getTime()) return <Badge>ยังไม่เริ่ม</Badge>;
+  if (now < new Date(e.endedAt).getTime()) return <Badge tone="strong">กำลังแข่ง</Badge>;
+  return <Badge>จบแล้ว</Badge>;
+}
+
+export default async function AdminHome() {
+  const { api } = await serverApi();
+  // Read-only summaries from the existing list endpoints; a failed one shows "–" instead of breaking the page.
+  // shortcut: live count only looks at the 100 newest events, add a stats endpoint if that stops being enough.
+  const [accounts, events, courses] = await Promise.all([
+    api.admin.accounts.get({ query: { page: 1, pageSize: 1 } }),
+    api.admin.events.get({ query: { page: 1, pageSize: 100 } }),
+    api.admin.courses.get({ query: { q: "", status: "active" } }),
+  ]);
+  const now = new Date();
+  const eventItems = events.data?.items ?? [];
+  const live = eventItems.filter((e) => e.status === "active" && new Date(e.startedAt) <= now && now < new Date(e.endedAt)).length;
+  const n = (v: number | undefined) => (v === undefined ? "–" : formatNumber(v));
+
+  const stats: Array<[string, string, string | null]> = [
+    ["ผู้ใช้ทั้งหมด", n(accounts.data?.total), null],
+    ["การแข่งขัน", n(events.data?.total), events.data ? `กำลังแข่ง ${formatNumber(live)} รายการ` : null],
+    ["คอร์สที่เปิดใช้งาน", n(courses.data?.length), courses.data ? `${formatNumber(courses.data.reduce((s, c) => s + c.contentCount, 0))} เนื้อหา` : null],
+  ];
+
   return (
     <>
       <AdminPageHeader
         title="แดชบอร์ด"
-        description="ภาพรวมระบบและตัวอย่างคอมโพเนนต์ที่ใช้ร่วมกันทุกหน้า"
-        actions={<ButtonLink href="/admin/challenges/new">สร้างโจทย์</ButtonLink>}
+        description={today.format(now)}
+        actions={<ButtonLink href="/admin/events/new"><Plus aria-hidden size={18} />สร้างการแข่งขัน</ButtonLink>}
       />
       <div className="flex flex-col gap-6">
-        <Panel title="คลังโจทย์" description="3 โจทย์ จาก 3 หมวดหมู่" flush>
-          <Table caption="รายการโจทย์">
-            <THead>
-              <tr>
-                <Th>ชื่อโจทย์</Th>
-                <Th>หมวดหมู่</Th>
-                <Th>ความยาก</Th>
-                <Th numeric>แก้ได้</Th>
-                <Th>สถานะ</Th>
-              </tr>
-            </THead>
-            <TBody>
-              {rows.map((r) => (
-                <Tr key={r.name}>
-                  <Td className="font-medium">{r.name}</Td>
-                  <Td><CategoryLabel name={r.category} /></Td>
-                  <Td>{r.level}</Td>
-                  <Td numeric>{r.solves}</Td>
-                  <Td>{r.status === "active" ? <Badge tone="accent">ใช้งาน</Badge> : <Badge>ลบแล้ว</Badge>}</Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
-          <div className="flex justify-end border-t border-line px-4 py-3">
-            <Pagination page={page} pageCount={7} hrefFor={(p) => `/admin?page=${p}`} />
-          </div>
-        </Panel>
+        <dl className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr))]">
+          {stats.map(([label, value, sub]) => (
+            <Stat key={label} label={label} sub={sub}>
+              {value}
+            </Stat>
+          ))}
+        </dl>
 
-        <Panel title="ตัวอย่างการโต้ตอบ">
-          <GalleryDemo />
-        </Panel>
-
-        <Panel title="ทีมในงานนี้">
-          <EmptyState
-            title="ยังไม่มีทีมสมัคร"
-            description="ทีมจะปรากฏที่นี่เมื่อผู้เล่นสร้างทีมในช่วงเปิดรับสมัคร"
-            action={<ButtonLink href="/admin/teams" size="sm" variant="secondary">จัดการทีม</ButtonLink>}
-          />
+        <Panel
+          title="การแข่งขันล่าสุด"
+          actions={
+            <Link href="/admin/events" className="inline-flex h-10 items-center rounded-control px-3.5 text-label font-semibold text-accent transition-colors duration-120 hover:bg-raised">
+              ดูทั้งหมด
+            </Link>
+          }
+          flush
+        >
+          {events.error ? (
+            <div className="p-5 sm:p-6">
+              <Note tone="fault" role="alert">โหลดรายการการแข่งขันไม่สำเร็จ ลองรีเฟรชหน้า</Note>
+            </div>
+          ) : eventItems.length === 0 ? (
+            <EmptyState
+              title="ยังไม่มีการแข่งขัน"
+              description="สร้างการแข่งขันแรก แล้วเพิ่มโจทย์จากคลังโจทย์"
+              action={<ButtonLink href="/admin/events/new" size="sm" variant="secondary">สร้างการแข่งขัน</ButtonLink>}
+            />
+          ) : (
+            <Table caption="การแข่งขันล่าสุด">
+              <THead>
+                <tr>
+                  <Th>ชื่อ</Th>
+                  <Th className="hidden md:table-cell">เริ่ม</Th>
+                  <Th className="hidden md:table-cell">ประเภท</Th>
+                  <Th numeric className="hidden sm:table-cell">ผู้เข้าร่วม</Th>
+                  <Th>สถานะ</Th>
+                  <Th className="w-14"><span className="sr-only">จัดการ</span></Th>
+                </tr>
+              </THead>
+              <TBody>
+                {eventItems.slice(0, 5).map((e) => (
+                  <Tr key={e.id}>
+                    <Td className="font-semibold break-words">{e.name}</Td>
+                    <Td className="hidden whitespace-nowrap text-ink-2 md:table-cell">{formatDateTime(e.startedAt)}</Td>
+                    <Td className="hidden md:table-cell">{typeLabel[e.type]}</Td>
+                    <Td numeric className="hidden sm:table-cell">{formatNumber(e._count.roles)}</Td>
+                    <Td>{phase(e, now.getTime())}</Td>
+                    <Td>
+                      <Link
+                        href={`/admin/events/${e.id}/challenges`}
+                        aria-label={`จัดการ ${e.name}`}
+                        title="จัดการ"
+                        className="ml-auto grid size-10 place-items-center rounded-control text-ink transition-colors duration-120 hover:bg-raised"
+                      >
+                        <CaretRight aria-hidden size={20} />
+                      </Link>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
         </Panel>
       </div>
     </>

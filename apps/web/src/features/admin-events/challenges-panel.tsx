@@ -1,9 +1,9 @@
 "use client";
-import { Warning } from "@phosphor-icons/react";
+import { ListBullets, MagnifyingGlass, MinusCircle, PencilSimple, Plus, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Dialog, EmptyState, FormField, Input, Panel, Table, TBody, Td, Th, THead, Tr, CategoryLabel, useToast } from "@/components/ui";
+import { Badge, Button, Dialog, EmptyState, FormField, iconAction, Input, Note, Panel, Table, TBody, Td, Th, THead, Tr, CategoryLabel, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { problemOf, type EventChallengeRow } from "./utils";
 
@@ -20,7 +20,7 @@ const levelLabel = { easy: "ง่าย", medium: "ปานกลาง", hard
 
 function ScoreInputs({ prefix, values, errors }: { prefix: string; values: Scores; errors?: Record<string, string> }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
       {scoreFields.map((f) => (
         <FormField key={f.key} label={f.label} hint={f.hint} error={errors?.[f.key]} required>
           <Input type="number" step={1} inputMode="numeric" name={`${prefix}${f.key}`} defaultValue={values[f.key]} className="tabular-nums" />
@@ -60,7 +60,14 @@ export function ChallengesPanel({ eventId, rows, readOnly }: { eventId: string; 
     <Panel
       title="โจทย์ในการแข่งขัน"
       description={`${rows.length} โจทย์ · ผู้ทำได้คนแรกได้คะแนนสำเร็จ + โบนัส first blood`}
-      actions={!readOnly && <Button size="sm" onClick={() => setAdding(true)}>เพิ่มโจทย์</Button>}
+      actions={
+        !readOnly && (
+          <Button size="sm" onClick={() => setAdding(true)}>
+            <Plus size={18} aria-hidden />
+            เพิ่มโจทย์
+          </Button>
+        )
+      }
       flush
     >
       {rows.length === 0 ? (
@@ -74,13 +81,13 @@ export function ChallengesPanel({ eventId, rows, readOnly }: { eventId: string; 
           <THead>
             <tr>
               <Th>โจทย์</Th>
-              <Th>หมวดหมู่</Th>
+              <Th className="max-md:hidden">หมวดหมู่</Th>
               <Th numeric>คะแนน</Th>
-              <Th numeric>First blood</Th>
-              <Th numeric>คำใบ้</Th>
-              <Th numeric>ตอบผิด</Th>
-              <Th numeric>ทำได้</Th>
-              <Th><span className="sr-only">การจัดการ</span></Th>
+              <Th numeric className="max-lg:hidden">First blood</Th>
+              <Th numeric className="max-lg:hidden">คำใบ้</Th>
+              <Th numeric className="max-lg:hidden">ตอบผิด</Th>
+              <Th numeric className="max-md:hidden">ทำได้</Th>
+              {!readOnly && <Th><span className="sr-only">การจัดการ</span></Th>}
             </tr>
           </THead>
           <TBody>
@@ -88,32 +95,34 @@ export function ChallengesPanel({ eventId, rows, readOnly }: { eventId: string; 
               const cat = r.challenge.category?.name;
               return (
                 <Tr key={r.id}>
-                  <Td className="min-w-48">
-                    <span className="font-medium">{r.challenge.name}</span>
-                    <span className="mt-0.5 flex gap-1">
+                  <Td className="min-w-40">
+                    <span className="font-semibold">{r.challenge.name}</span>
+                    <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
                       {r.challenge.hardLevel && <Badge>{levelLabel[r.challenge.hardLevel]}</Badge>}
                       {r.challenge.status !== "active" && <Badge tone="outline">ปิดในคลัง</Badge>}
                     </span>
                   </Td>
-                  <Td className="whitespace-nowrap">{cat ? <CategoryLabel name={cat} /> : <span className="text-ink-2">-</span>}</Td>
-                  <Td numeric>{r.successScore}</Td>
-                  <Td numeric>+{r.firstBloodScore}</Td>
-                  <Td numeric>{r.hintScore}</Td>
-                  <Td numeric>{r.failScore}</Td>
-                  <Td numeric>{r.solveCount}</Td>
-                  <Td>
-                    <div className="flex justify-end gap-1">
-                      {!readOnly && (
-                        <>
-                          <Link href={`/admin/events/${eventId}/ledger?ec=${r.id}`} className="inline-flex h-9 items-center rounded-control px-2 text-sm whitespace-nowrap text-ink underline-offset-2 hover:underline">
-                            รายการคะแนน
-                          </Link>
-                          <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>แก้คะแนน</Button>
-                          <Button size="sm" variant="ghost" className="text-danger" onClick={() => setRemoving(r)}>นำออก</Button>
-                        </>
-                      )}
-                    </div>
-                  </Td>
+                  <Td className="whitespace-nowrap max-md:hidden">{cat ? <CategoryLabel name={cat} /> : <span className="text-ink-2">-</span>}</Td>
+                  <Td numeric className="font-display font-bold">{r.successScore}</Td>
+                  <Td numeric className="max-lg:hidden">+{r.firstBloodScore}</Td>
+                  <Td numeric className="max-lg:hidden">{r.hintScore}</Td>
+                  <Td numeric className="max-lg:hidden">{r.failScore}</Td>
+                  <Td numeric className="max-md:hidden">{r.solveCount}</Td>
+                  {!readOnly && (
+                    <Td>
+                      <div className="flex justify-end gap-0.5">
+                        <Link href={`/admin/events/${eventId}/ledger?ec=${r.id}`} className={iconAction} aria-label={`รายการคะแนนของ ${r.challenge.name}`} title="รายการคะแนน">
+                          <ListBullets size={20} aria-hidden />
+                        </Link>
+                        <button type="button" className={iconAction} aria-label={`แก้คะแนน ${r.challenge.name}`} title="แก้คะแนน" onClick={() => setEditing(r)}>
+                          <PencilSimple size={20} aria-hidden />
+                        </button>
+                        <button type="button" className={iconAction} aria-label={`นำ ${r.challenge.name} ออก`} title="นำออก" onClick={() => setRemoving(r)}>
+                          <MinusCircle size={20} aria-hidden />
+                        </button>
+                      </div>
+                    </Td>
+                  )}
                 </Tr>
               );
             })}
@@ -124,6 +133,7 @@ export function ChallengesPanel({ eventId, rows, readOnly }: { eventId: string; 
       {adding && <AttachDialog eventId={eventId} onClose={() => setAdding(false)} />}
       {editing && <EditScoresDialog eventId={eventId} row={editing} onClose={() => setEditing(null)} />}
       <Dialog
+        role="alertdialog"
         open={!!removing}
         onClose={() => setRemoving(null)}
         title="นำโจทย์ออกจากการแข่งขัน"
@@ -176,13 +186,10 @@ function EditScoresDialog({ eventId, row, onClose }: { eventId: string; row: Eve
     >
       <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         {row.transactionCount > 0 && (
-          <p role="note" className="flex gap-2 rounded-control border border-line-strong bg-raised px-3 py-2 text-sm text-ink">
-            <Warning size={18} className="mt-0.5 shrink-0" />
-            <span>
-              โจทย์นี้มีการส่งคำตอบหรือเปิดคำใบ้แล้ว {row.transactionCount} รายการ คะแนนใหม่ใช้กับการส่งครั้งถัดไปเท่านั้น
-              คะแนนที่บันทึกในตารางคะแนนไปแล้วจะไม่เปลี่ยน
-            </span>
-          </p>
+          <Note tone="warn" role="note">
+            โจทย์นี้มีการส่งคำตอบหรือเปิดคำใบ้แล้ว {row.transactionCount} รายการ คะแนนใหม่ใช้กับการส่งครั้งถัดไปเท่านั้น
+            คะแนนที่บันทึกในตารางคะแนนไปแล้วจะไม่เปลี่ยน
+          </Note>
         )}
         <ScoreInputs prefix="" values={row} errors={errors} />
       </form>
@@ -235,27 +242,30 @@ function AttachDialog({ eventId, onClose }: { eventId: string; onClose: () => vo
     >
       <form id="attach-form" onSubmit={onSubmit} noValidate className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
         {problem && problem.index === undefined && (
-          <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger">{problem.message}</p>
+          <Note tone="fault" role="alert">{problem.message}</Note>
         )}
         {picked.map((c, i) => (
-          <fieldset key={c.id} className="rounded-panel border border-line p-3">
-            <legend className="flex w-full items-center justify-between gap-2 px-1 text-sm font-medium">
+          <fieldset key={c.id} className="rounded-control border border-line p-4 pt-1">
+            <legend className="flex w-full items-center justify-between gap-2 px-1 font-semibold">
               <span className="truncate">{c.name}</span>
-              <Button size="sm" variant="ghost" onClick={() => setPicked(picked.filter((p) => p.id !== c.id))}>เอาออก</Button>
+              <button type="button" className={iconAction} aria-label={`เอา ${c.name} ออก`} title="เอาออก" onClick={() => setPicked(picked.filter((p) => p.id !== c.id))}>
+                <X size={20} aria-hidden />
+              </button>
             </legend>
             <ScoreInputs prefix={`${c.id}.`} values={defaults} errors={problem?.index === i ? problem.fields : undefined} />
           </fieldset>
         ))}
         <FormField label="ค้นหาโจทย์" hint="แสดงเฉพาะโจทย์ที่เปิดใช้และยังไม่อยู่ในการแข่งขันนี้">
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อโจทย์หรือหมวดหมู่" />
+          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อโจทย์หรือหมวดหมู่" icon={<MagnifyingGlass />} />
         </FormField>
         <ul className="divide-y divide-line rounded-control border border-line">
-          {shown.length === 0 && <li className="px-3 py-3 text-sm text-ink-2">{list === null ? "กำลังโหลด…" : list.length ? "ไม่พบโจทย์ที่ตรงกับคำค้น" : "ไม่มีโจทย์ที่เพิ่มได้ สร้างโจทย์ในคลังโจทย์ก่อน"}</li>}
+          {shown.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-2">{list === null ? "กำลังโหลด…" : list.length ? "ไม่พบโจทย์ที่ตรงกับคำค้น" : "ไม่มีโจทย์ที่เพิ่มได้ สร้างโจทย์ในคลังโจทย์ก่อน"}</li>}
           {shown.map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={() => setPicked([...picked, c])} className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-raised">
-                <span>{c.name}</span>
-                <span className="text-xs text-ink-2">{c.category?.name ?? ""}</span>
+              <button type="button" onClick={() => setPicked([...picked, c])} className="flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left transition-colors duration-120 hover:bg-raised">
+                <Plus size={18} aria-hidden className="shrink-0 text-ink-2" />
+                <span className="min-w-0 flex-1">{c.name}</span>
+                {c.category?.name && <CategoryLabel name={c.category.name} />}
               </button>
             </li>
           ))}

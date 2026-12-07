@@ -1,7 +1,9 @@
+import { GearSix } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { Panel } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
+import { ContentOutline } from "@/features/admin-courses/content-outline";
 import { ContentForm } from "@/features/admin-courses/content-form";
 import { serverApi } from "@/lib/api-server";
 
@@ -18,10 +20,13 @@ export default async function NewContentPage({ params, searchParams }: {
   if (options.error) throw new Error("โหลดข้อมูลฟอร์มไม่สำเร็จ");
   return (
     <>
-      <AdminPageHeader title={type === "question" ? "เพิ่มคำถาม" : "เพิ่มบทเรียน"} description={course.data.name} />
-      <Panel>
-        <ContentForm courseId={id} type={type} challenges={options.data.challenges} />
-      </Panel>
+      <AdminPageHeader
+        back={{ href: `/admin/courses/${id}`, label: course.data.name }}
+       
+        title={type === "question" ? "เพิ่มคำถาม" : "เพิ่มบทเรียน"}
+        actions={<ButtonLink href={`/admin/courses/${id}/edit`} variant="secondary"><GearSix aria-hidden size={18} />ตั้งค่าคอร์ส</ButtonLink>}
+      />
+      <ContentForm key={type} courseId={id} type={type} challenges={options.data.challenges} outline={<ContentOutline courseId={id} items={course.data.contents} />} />
     </>
   );
 }

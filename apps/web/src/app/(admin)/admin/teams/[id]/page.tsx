@@ -15,9 +15,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <AdminPageHeader
+        back={{ href: "/admin/teams", label: "ทีม" }}
+       
         title={team.name}
         description={`ทีมในการแข่งขัน ${team.event.name}`}
-        actions={<ButtonLink href={`/admin/events/${team.eventId}/teams`} variant="secondary" size="sm">ทีมทั้งหมดของงานนี้</ButtonLink>}
+        actions={<ButtonLink href={`/admin/events/${team.eventId}/teams`} variant="secondary">ทีมทั้งหมดของงานนี้</ButtonLink>}
       />
       <TeamEditor team={team} />
     </>

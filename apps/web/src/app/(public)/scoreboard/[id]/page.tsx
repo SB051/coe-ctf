@@ -12,7 +12,7 @@ export default async function PublicScoreboard({ params }: { params: Promise<{ i
   const { data } = await api.public.events({ id }).scoreboard.get();
   if (!data) notFound();
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div data-wide className="py-8">
       <ScoreboardView initial={data} source="public" />
     </div>
   );

@@ -56,3 +56,18 @@ export const roleLabel = { competitor: "ผู้แข่งขัน", contrib
 export const typeLabel = { solo: "เดี่ยว", team: "ทีม" } as const;
 export const userLabel = (u: { name: string; firstName: string; lastName: string; username: string | null }) =>
   u.name || `${u.firstName} ${u.lastName}`.trim() || u.username || "-";
+
+/** Live / registration / ended phase of an event at `now` (ms), for `eventStatus` in play/lib. */
+export function eventPhase(e: { startedAt: Date | string; endedAt: Date | string; registerStartedAt: Date | string; registerEndedAt: Date | string }, now: number) {
+  const t = (d: Date | string) => new Date(d).getTime();
+  return {
+    registrationOpen: t(e.registerStartedAt) <= now && now < t(e.registerEndedAt),
+    started: t(e.startedAt) <= now,
+    running: t(e.startedAt) <= now && now < t(e.endedAt),
+    ended: t(e.endedAt) <= now,
+  };
+}
+
+/** One letter for the avatar square; skips Thai leading vowels (เ แ โ ใ ไ) so "เจ" shows "จ". */
+export const initial = (label: string) => Array.from(label.replace(/^[เ-ไ]/, ""))[0] ?? "?";
+

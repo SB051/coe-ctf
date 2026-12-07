@@ -1,4 +1,5 @@
 "use client";
+import { UsersThree } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormField, Input } from "@/components/ui/field";
+import { Note } from "@/components/ui/note";
 import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/cn";
 import { api } from "@/lib/api";
 import { errorMessage } from "./lib";
 import type { EventDetail } from "./types";
@@ -56,27 +59,27 @@ export function TeamLobby({ event, canChange }: { event: EventDetail; canChange:
   return (
     <>
       {canChange && !inTeam && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-          <p className="text-sm text-ink-2">สร้างทีมใหม่ หรือเลือกเข้าร่วมทีมที่ยังไม่เต็ม ทีมละไม่เกิน {event.teamSizeLimit} คน</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+          <p className="text-label text-ink-2">สร้างทีมใหม่ หรือเลือกเข้าร่วมทีมที่ยังไม่เต็ม ทีมละไม่เกิน {event.teamSizeLimit} คน</p>
           <Button size="sm" onClick={() => open({ kind: "create" })}>สร้างทีม</Button>
         </div>
       )}
       {event.teams.length === 0 ? (
-        <EmptyState title="ยังไม่มีทีม" description={canChange ? "เป็นทีมแรกของการแข่งขันนี้ กดสร้างทีมด้านบน" : "ช่วงจัดทีมปิดแล้ว"} />
+        <EmptyState icon={UsersThree} title="ยังไม่มีทีม" description={canChange ? "เป็นทีมแรกของการแข่งขันนี้ กดสร้างทีมด้านบน" : "ช่วงจัดทีมปิดแล้ว"} />
       ) : (
         <ul className="divide-y divide-line">
           {event.teams.map((t) => {
             const mine = t.id === event.myTeamId;
             const full = t.members.length >= event.teamSizeLimit;
             return (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+              <li key={t.id} className={cn("flex min-h-15 flex-wrap items-center gap-3 px-5 py-3 sm:px-6", mine && "bg-selected")}>
                 <div className="min-w-0 flex-1 basis-60">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <p className="flex flex-wrap items-center gap-2 text-md font-semibold">
                     {t.name}
-                    {mine && <Badge tone="strong">ทีมของฉัน</Badge>}
-                    <span className="text-sm font-normal text-ink-2 tabular-nums">{t.members.length}/{event.teamSizeLimit} คน</span>
+                    {mine && <Badge tone="strong">ทีมของคุณ</Badge>}
+                    <span className="text-label font-normal text-ink-2 tabular-nums">{t.members.length}/{event.teamSizeLimit} คน</span>
                   </p>
-                  <p className="text-sm text-ink-2">{t.members.map((m) => m.name).join(", ")}</p>
+                  <p className="text-label text-ink-2">{t.members.map((m) => m.name).join(", ")}</p>
                 </div>
                 {canChange && mine && (
                   <div className="flex gap-2">
@@ -98,6 +101,7 @@ export function TeamLobby({ event, canChange }: { event: EventDetail; canChange:
       <Dialog
         open={pending !== null}
         onClose={() => setPending(null)}
+        role={pending?.kind === "leave" ? "alertdialog" : "dialog"}
         title={pending ? title[pending.kind] : ""}
         description={
           pending?.kind === "join"
@@ -134,7 +138,7 @@ export function TeamLobby({ event, canChange }: { event: EventDetail; canChange:
             </FormField>
           </form>
         ) : (
-          error && <p role="alert" className="text-sm text-danger">{error}</p>
+          error && <Note tone="fault" role="alert">{error}</Note>
         )}
       </Dialog>
     </>

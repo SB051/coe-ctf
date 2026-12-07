@@ -1,4 +1,4 @@
-import { CheckCircle, Circle, Lock, Question } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, CheckCircle, Circle, Lock, Play, Question } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { EnrollButton } from "@/features/learn/actions";
-import { Cover, Meter, percent } from "@/features/learn/ui";
+import { Cover, CourseIcon, Meter, percent } from "@/features/learn/ui";
 import { serverApi } from "@/lib/api-server";
 
 type Props = { params: Promise<{ courseId: string }> };
@@ -33,56 +33,64 @@ export default async function CourseDetailPage({ params }: Props) {
     <EnrollButton courseId={c.id} />
   ) : count === 0 ? null : (
     <ButtonLink href={`/courses/${c.id}/pages/${c.resumePage}`} variant={done ? "secondary" : "primary"}>
+      {!done && <Play size={18} weight="fill" aria-hidden />}
       {done ? "ทบทวนคอร์ส" : completed === 0 ? "เริ่มเรียน" : `เรียนต่อหน้า ${c.resumePage}`}
     </ButtonLink>
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <nav aria-label="เส้นทาง" className="text-sm text-ink-2">
-        <Link href="/courses" className="hover:underline">คอร์สเรียน</Link> / <span className="text-ink">{c.name}</span>
-      </nav>
+    <div className="flex flex-col gap-5">
+      <Link href="/courses" className="inline-flex min-h-10 items-center gap-1.5 self-start text-label text-ink-2 hover:text-ink">
+        <ArrowLeft size={16} aria-hidden /> คอร์สเรียน
+      </Link>
 
-      <div>
-        <div className="flex flex-wrap gap-2">
-          <Badge>{c.type.name}</Badge>
-          {c.level && <Badge>{c.level}</Badge>}
-          {done && <Badge tone="accent">เรียนจบแล้ว</Badge>}
+      <div className="flex flex-wrap items-start gap-5">
+        <CourseIcon size={72} />
+        <div className="flex min-w-0 flex-[1_1_25rem] flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            {c.level && <Badge>{c.level}</Badge>}
+            <Badge>{c.type.name}</Badge>
+            {done && <Badge tone="accent">เรียนจบแล้ว</Badge>}
+          </div>
+          <h1 className="font-display text-3xl font-bold sm:text-4xl">{c.name}</h1>
+          {c.description && <p className="max-w-[720px] text-md whitespace-pre-line text-ink-2">{c.description}</p>}
+          <p className="text-label text-ink-2 tabular-nums">{count} หน้า · รวม {total} EXP</p>
         </div>
-        <h1 className="mt-2 font-display text-xl font-semibold sm:text-2xl">{c.name}</h1>
-        {c.description && <p className="mt-2 max-w-prose whitespace-pre-line text-ink-2">{c.description}</p>}
+        {cta && <div className="flex flex-wrap gap-2">{cta}</div>}
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="เนื้อหาในคอร์ส" description={`${count} หน้า · รวม ${total} EXP`} flush>
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-[999_1_35rem] flex-col gap-4">
+          <h2 className="text-xl font-semibold">เนื้อหา</h2>
+          <Panel flush>
             {count === 0 ? (
-              <p className="px-4 py-6 text-sm text-ink-2 sm:px-5">คอร์สนี้ยังไม่มีเนื้อหา</p>
+              <p className="px-5 py-6 text-ink-2">คอร์สนี้ยังไม่มีเนื้อหา</p>
             ) : (
               <ol className="divide-y divide-line">
                 {c.outline.map((o) => {
                   const Icon = o.completed ? CheckCircle : o.locked ? Lock : o.type === "question" ? Question : Circle;
                   const row = (
                     <>
-                      <span className="w-6 shrink-0 pt-0.5 text-right text-sm text-ink-2 tabular-nums">{o.page}</span>
-                      <Icon size={20} weight={o.completed ? "fill" : "regular"} className={o.completed ? "mt-0.5 shrink-0 text-accent" : "mt-0.5 shrink-0 text-ink-2"} aria-hidden />
+                      <span className="w-6 shrink-0 text-right text-ink-2 tabular-nums">{o.page}</span>
+                      <Icon size={20} weight={o.completed ? "fill" : "regular"} className={o.completed ? "shrink-0 text-accent" : "shrink-0 text-ink-2"} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{o.header}</span>
                         {o.headerDescription && <span className="block text-sm text-ink-2">{o.headerDescription}</span>}
                       </span>
-                      <span className="shrink-0 text-right text-sm tabular-nums">
-                        {o.type === "question" && <Badge tone="outline" className="mr-2">คำถาม</Badge>}
-                        <span className="text-ink-2">{o.exp} EXP</span>
+                      <span className="flex shrink-0 items-center gap-2 text-label">
+                        {o.type === "question" && <span className="max-sm:hidden"><Badge>คำถาม</Badge></span>}
+                        <span className="text-ink-2 tabular-nums">{o.exp} EXP</span>
                       </span>
                       <span className="sr-only">{o.completed ? "เรียนแล้ว" : o.locked ? "ล็อกอยู่ ตอบคำถามก่อนหน้าก่อน" : "ยังไม่ได้เรียน"}</span>
                     </>
                   );
+                  const cls = "flex min-h-14 items-center gap-3 px-5 py-2.5";
                   return (
                     <li key={o.page}>
                       {c.enrolled && !o.locked ? (
-                        <Link href={`/courses/${c.id}/pages/${o.page}`} className="flex items-start gap-3 px-4 py-3 hover:bg-raised sm:px-5">{row}</Link>
+                        <Link href={`/courses/${c.id}/pages/${o.page}`} className={`${cls} transition-colors duration-120 ease-snap hover:bg-raised`}>{row}</Link>
                       ) : (
-                        <div className="flex items-start gap-3 px-4 py-3 sm:px-5">{row}</div>
+                        <div className={cls}>{row}</div>
                       )}
                     </li>
                   );
@@ -92,27 +100,24 @@ export default async function CourseDetailPage({ params }: Props) {
           </Panel>
         </div>
 
-        <aside className="order-first flex flex-col gap-4 lg:sticky lg:top-24 lg:order-none">
-          <div className="overflow-hidden rounded-panel border border-line bg-surface">
-            <div className={c.coverUrl ? undefined : "hidden lg:block"}>
-              <Cover url={c.coverUrl} name={c.name} />
-            </div>
-            <div className="flex flex-col gap-4 p-4 sm:p-5">
+        <aside className="flex min-w-0 flex-[1_1_20rem] flex-col gap-4 lg:sticky lg:top-24">
+          <section className="overflow-hidden rounded-panel border border-line bg-surface">
+            {c.coverUrl && <Cover url={c.coverUrl} />}
+            <div className="flex flex-col gap-3 p-5 sm:p-6">
+              <h2 className="text-lg font-semibold">{c.enrolled ? "ความคืบหน้า" : "ก่อนเริ่ม"}</h2>
               {c.enrolled ? (
                 <div>
-                  <div className="flex items-baseline justify-between text-sm">
-                    <span className="text-ink-2">ความคืบหน้า</span>
-                    <span className="tabular-nums">{completed}/{count} หน้า</span>
+                  <div className="flex items-center gap-2.5">
+                    <Meter value={percent(earned, total)} label="ความคืบหน้าของคอร์ส" tone="accent" className="flex-1" />
+                    <span className="text-sm text-ink-2 tabular-nums">{completed}/{count}</span>
                   </div>
-                  <Meter value={percent(earned, total)} label="ความคืบหน้าของคอร์ส" tone={done ? "accent" : "ink"} className="mt-2" />
                   <p className="mt-1.5 text-sm text-ink-2 tabular-nums">{earned} / {total} EXP</p>
                 </div>
               ) : (
-                <p className="text-sm text-ink-2">ลงทะเบียนฟรี เรียนได้ทันทีและกลับมาเรียนต่อจากหน้าที่ค้างไว้ได้ทุกเมื่อ</p>
+                <p>ลงทะเบียนฟรี เรียนได้ทันทีและกลับมาเรียนต่อจากหน้าที่ค้างไว้ได้ทุกเมื่อ</p>
               )}
-              {cta}
             </div>
-          </div>
+          </section>
         </aside>
       </div>
     </div>

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "รหัสผ่าน" };
 export default async function PasswordPage() {
   const { hasPassword, mustChangePassword } = await loadProfile();
   return (
-    <div className="flex max-w-lg flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-6">
       <PageTitle
         title={hasPassword ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}
         description={

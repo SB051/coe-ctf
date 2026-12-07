@@ -19,7 +19,7 @@ export default async function EventTeamsPage({ params, searchParams }: { params:
       </Panel>
       <Panel title="ทีมทั้งหมด" description={`${total} ทีม รวมทีมที่ลบแล้ว`} flush>
         <TeamsTable rows={data?.items ?? []} />
-        <div className="flex justify-end px-4 py-3 empty:hidden">
+        <div className="flex justify-end border-t border-line px-4 py-3 empty:hidden">
           <Pagination page={page} pageCount={Math.ceil(total / 20)} hrefFor={(p) => `/admin/events/${id}/teams?page=${p}`} />
         </div>
       </Panel>

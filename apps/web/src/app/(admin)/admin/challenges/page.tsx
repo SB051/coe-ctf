@@ -1,9 +1,9 @@
-import { Paperclip } from "@phosphor-icons/react/dist/ssr";
+import { Paperclip, Plus, PuzzlePiece } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
 import { ButtonLink, CategoryLabel, EmptyState, Panel, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
-import { FilterBar, ListFooter, StatusBadge } from "@/features/admin-content/list-parts";
+import { EditLink, FilterBar, ListFooter, ListStack, RowActions, StatusBadge } from "@/features/admin-content/list-parts";
 import { hardLevelLabel, one, pageHref } from "@/features/admin-content/list-query";
 import { StatusAction } from "@/features/admin-content/status-action";
 import { serverApi } from "@/lib/api-server";
@@ -27,8 +27,12 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <AdminPageHeader title="คลังโจทย์" description="โจทย์ทั้งหมดที่นำไปใส่ในการแข่งขันหรือคอร์สได้" actions={<ButtonLink href="/admin/challenges/new">สร้างโจทย์</ButtonLink>} />
-      <Panel flush>
+      <AdminPageHeader
+        title="คลังโจทย์"
+        description="โจทย์ทั้งหมดที่นำไปใส่ในการแข่งขันหรือคอร์สได้"
+        actions={<ButtonLink href="/admin/challenges/new"><Plus size={18} aria-hidden />สร้างโจทย์</ButtonLink>}
+      />
+      <ListStack>
         <FilterBar
           action="/admin/challenges"
           search={{ name: "search", value: params.search, placeholder: "ค้นหาด้วยชื่อโจทย์" }}
@@ -38,46 +42,50 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
           }}
           status={status}
         />
-        {data.items.length === 0 ? (
-          <EmptyState title="ไม่พบโจทย์" description="ลองเปลี่ยนคำค้นหรือตัวกรอง หรือสร้างโจทย์ใหม่" action={<ButtonLink href="/admin/challenges/new" variant="secondary">สร้างโจทย์</ButtonLink>} />
-        ) : (
-          <Table caption="รายการโจทย์">
-            <THead>
-              <tr>
-                <Th>ชื่อโจทย์</Th>
-                <Th>หมวดหมู่</Th>
-                <Th>ความยาก</Th>
-                <Th>คำตอบ</Th>
-                <Th>สถานะ</Th>
-                <Th>แก้ไขล่าสุด</Th>
-                <Th className="text-right">จัดการ</Th>
-              </tr>
-            </THead>
-            <TBody>
-              {data.items.map((c) => (
-                <Tr key={c.id}>
-                  <Td className="min-w-48">
-                    <Link href={`/admin/challenges/${c.id}`} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
-                    {c._count.resources > 0 && (
-                      <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-ink-2"><Paperclip size={14} aria-hidden />{c._count.resources} ไฟล์</span>
-                    )}
-                  </Td>
-                  <Td className="whitespace-nowrap">{c.category ? <CategoryLabel name={c.category.name} /> : <span className="text-ink-2">-</span>}</Td>
-                  <Td className="whitespace-nowrap">{c.hardLevel ? hardLevelLabel[c.hardLevel] : "-"}</Td>
-                  <Td className="whitespace-nowrap text-ink-2">{c.answerType === "flag" ? "flag" : "ข้อความ"}</Td>
-                  <Td><StatusBadge status={c.status} /></Td>
-                  <Td className="whitespace-nowrap text-ink-2">{formatDateTime(c.updatedAt)}</Td>
-                  <Td className="text-right whitespace-nowrap">
-                    <ButtonLink href={`/admin/challenges/${c.id}`} size="sm" variant="ghost">แก้ไข</ButtonLink>
-                    <StatusAction kind="challenges" id={c.id} name={c.name} status={c.status} />
-                  </Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
-        )}
+        <Panel flush>
+          {data.items.length === 0 ? (
+            <EmptyState icon={PuzzlePiece} title="ไม่พบโจทย์" description="ลองเปลี่ยนคำค้นหรือตัวกรอง หรือสร้างโจทย์ใหม่" action={<ButtonLink href="/admin/challenges/new" variant="secondary">สร้างโจทย์</ButtonLink>} />
+          ) : (
+            <Table caption="รายการโจทย์">
+              <THead>
+                <tr>
+                  <Th>ชื่อโจทย์</Th>
+                  <Th className="hidden sm:table-cell">หมวดหมู่</Th>
+                  <Th className="hidden md:table-cell">ความยาก</Th>
+                  <Th className="hidden lg:table-cell">คำตอบ</Th>
+                  <Th>สถานะ</Th>
+                  <Th className="hidden lg:table-cell">แก้ไขล่าสุด</Th>
+                  <Th className="text-right"><span className="sr-only">จัดการ</span></Th>
+                </tr>
+              </THead>
+              <TBody>
+                {data.items.map((c) => (
+                  <Tr key={c.id}>
+                    <Td className="min-w-44">
+                      <Link href={`/admin/challenges/${c.id}`} className="font-semibold underline-offset-4 hover:underline">{c.name}</Link>
+                      {c._count.resources > 0 && (
+                        <span className="ml-2 inline-flex items-center gap-1 text-sm whitespace-nowrap text-ink-2 tabular-nums"><Paperclip size={14} aria-hidden />{c._count.resources} ไฟล์</span>
+                      )}
+                    </Td>
+                    <Td className="hidden whitespace-nowrap sm:table-cell">{c.category ? <CategoryLabel name={c.category.name} /> : <span className="text-ink-2">-</span>}</Td>
+                    <Td className="hidden whitespace-nowrap md:table-cell">{c.hardLevel ? hardLevelLabel[c.hardLevel] : <span className="text-ink-2">-</span>}</Td>
+                    <Td className="hidden whitespace-nowrap text-ink-2 lg:table-cell">{c.answerType === "flag" ? <span className="font-mono text-label">flag</span> : "ข้อความ"}</Td>
+                    <Td><StatusBadge status={c.status} /></Td>
+                    <Td className="hidden whitespace-nowrap text-ink-2 tabular-nums lg:table-cell">{formatDateTime(c.updatedAt)}</Td>
+                    <Td className="w-px">
+                      <RowActions>
+                        <EditLink href={`/admin/challenges/${c.id}`} name={c.name} />
+                        <StatusAction kind="challenges" id={c.id} name={c.name} status={c.status} />
+                      </RowActions>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </Panel>
         <ListFooter total={data.total} page={data.page} pageSize={data.pageSize} hrefFor={(p) => pageHref("/admin/challenges", params, p)} />
-      </Panel>
+      </ListStack>
     </>
   );
 }

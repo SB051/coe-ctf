@@ -3,8 +3,9 @@ import { GoogleLogo } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, pillClass } from "@/components/ui/button";
 import { FormField, Input } from "@/components/ui/field";
+import { Note } from "@/components/ui/note";
 import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/redirect";
 import { authMessage, validateRegister } from "./messages";
@@ -12,9 +13,42 @@ import { authMessage, validateRegister } from "./messages";
 export function FormError({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger">
+    <Note tone="fault" role="alert">
       {message}
-    </p>
+    </Note>
+  );
+}
+
+/** Card shared by /login and /register: one welcome title, pill links between the two pages. */
+export function AuthCard({ current, children }: { current: "login" | "register"; children: React.ReactNode }) {
+  const pages = [
+    { key: "login", href: "/login", label: "เข้าสู่ระบบ" },
+    { key: "register", href: "/register", label: "สมัครสมาชิก" },
+  ] as const;
+  return (
+    <div className="flex justify-center pt-6 pb-12">
+      <section aria-labelledby="auth-title" className="flex w-full max-w-[460px] flex-col gap-5 rounded-panel border border-line bg-surface px-5 py-6 sm:p-9">
+        <div>
+          <h1 id="auth-title" className="font-display text-3xl font-bold">
+            ยินดีต้อนรับสู่ CoE CTF
+          </h1>
+          <p className="mt-1 text-ink-2">ใช้บัญชีเดียวสำหรับการแข่งขันและคอร์สเรียน</p>
+        </div>
+        <nav aria-label="เลือกการเข้าใช้" className="flex flex-wrap gap-1.5">
+          {pages.map((p) => (
+            <Link
+              key={p.key}
+              href={p.href}
+              aria-current={p.key === current ? "page" : undefined}
+              className={pillClass(p.key === current)}
+            >
+              {p.label}
+            </Link>
+          ))}
+        </nav>
+        {children}
+      </section>
+    </div>
   );
 }
 
@@ -23,6 +57,7 @@ function GoogleButton({ next }: { next?: string }) {
   return (
     <Button
       variant="secondary"
+      className="w-full"
       loading={busy}
       onClick={() => {
         setBusy(true);
@@ -35,14 +70,14 @@ function GoogleButton({ next }: { next?: string }) {
       }}
     >
       <GoogleLogo size={18} weight="bold" />
-      เข้าสู่ระบบด้วย Google
+      ดำเนินการต่อด้วย Google
     </Button>
   );
 }
 
 function OrDivider() {
   return (
-    <div className="flex items-center gap-3 text-xs text-ink-2" aria-hidden>
+    <div className="flex items-center gap-3 text-sm text-ink-2" aria-hidden>
       <span className="h-px flex-1 bg-line" />
       หรือ
       <span className="h-px flex-1 bg-line" />
@@ -80,7 +115,13 @@ export function LoginForm({ next, googleEnabled, initialError }: { next?: string
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      {googleEnabled && (
+        <>
+          <GoogleButton next={next} />
+          <OrDivider />
+        </>
+      )}
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <FormError message={error} />
         <FormField label="ชื่อผู้ใช้หรืออีเมล" required>
@@ -89,22 +130,10 @@ export function LoginForm({ next, googleEnabled, initialError }: { next?: string
         <FormField label="รหัสผ่าน" required>
           <Input name="password" type="password" autoComplete="current-password" />
         </FormField>
-        <Button type="submit" loading={busy} className="mt-2">
+        <Button type="submit" loading={busy} className="mt-1 w-full">
           เข้าสู่ระบบ
         </Button>
       </form>
-      {googleEnabled && (
-        <>
-          <OrDivider />
-          <GoogleButton next={next} />
-        </>
-      )}
-      <p className="text-sm text-ink-2">
-        ยังไม่มีบัญชี?{" "}
-        <Link href="/register" className="font-medium text-ink underline underline-offset-4">
-          สมัครสมาชิก
-        </Link>
-      </p>
     </div>
   );
 }
@@ -149,7 +178,13 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      {googleEnabled && (
+        <>
+          <GoogleButton />
+          <OrDivider />
+        </>
+      )}
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <FormError message={error} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -175,22 +210,10 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
         <FormField label="ยืนยันรหัสผ่าน" error={errors.confirm} required>
           <Input name="confirm" type="password" autoComplete="new-password" maxLength={128} />
         </FormField>
-        <Button type="submit" loading={busy} className="mt-2">
-          สมัครสมาชิก
+        <Button type="submit" loading={busy} className="mt-1 w-full">
+          สร้างบัญชี
         </Button>
       </form>
-      {googleEnabled && (
-        <>
-          <OrDivider />
-          <GoogleButton />
-        </>
-      )}
-      <p className="text-sm text-ink-2">
-        มีบัญชีแล้ว?{" "}
-        <Link href="/login" className="font-medium text-ink underline underline-offset-4">
-          เข้าสู่ระบบ
-        </Link>
-      </p>
     </div>
   );
 }

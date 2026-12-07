@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "แก้ไขโปรไฟล์
 export default async function EditProfilePage() {
   const [profile, orgs] = await Promise.all([loadProfile(), loadOrganizations()]);
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[48rem] flex-col gap-6">
       <PageTitle title="แก้ไขโปรไฟล์" />
       <Panel title="รูปโปรไฟล์">
         <AvatarUpload profile={profile} />

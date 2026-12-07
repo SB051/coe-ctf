@@ -1,5 +1,5 @@
 export { Badge, type BadgeTone } from "./badge";
-export { Button, ButtonLink, buttonClass } from "./button";
+export { Button, ButtonLink, buttonClass, iconAction, pillClass } from "./button";
 export { Dialog } from "./dialog";
 export { EmptyState } from "./empty-state";
 export { FormField, Input, Select, Textarea } from "./field";
@@ -10,3 +10,4 @@ export { Tabs } from "./tabs";
 export { ToastProvider, useToast } from "./toast";
 export { CategoryLabel, categoryIcon } from "./category";
 export { Note } from "./note";
+export { Stat } from "./stat";

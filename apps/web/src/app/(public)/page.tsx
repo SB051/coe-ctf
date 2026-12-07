@@ -1,95 +1,179 @@
+import { ArrowRight, BookOpen, Broadcast, Drop, GraduationCap, ListNumbers, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
-import { typeLabel } from "@/features/play/lib";
+import { Panel } from "@/components/ui/panel";
+import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
+import { Countdown } from "@/features/play/countdown";
+import { eventStatus, typeLabel } from "@/features/play/lib";
 import { serverApi } from "@/lib/api-server";
-import { formatDateTime, spanPercent } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 
-const DAY = 86_400_000;
+const features = [
+  { icon: UsersThree, title: "แข่งแบบเดี่ยวหรือทีม", text: "ผู้จัดเลือกได้ต่องาน ทีมละหลายคน คะแนนรวมเป็นของทีม" },
+  { icon: Drop, title: "First blood ได้คะแนนพิเศษ", text: "คนแรกที่ส่ง flag ถูกได้โบนัส ถ้าส่งพร้อมกัน ระบบนับคนที่บันทึกก่อนเพียงคนเดียว" },
+  { icon: BookOpen, title: "เรียนเป็นคอร์ส เก็บ EXP", text: "อ่านเนื้อหา ตอบคำถาม สะสม EXP และเลเวล ต่อเนื่องได้ทุกวัน" },
+];
 
 export default async function LandingPage() {
   const { api } = await serverApi();
-  // Server component rendered per request: the schedule window is relative to now.
-  // eslint-disable-next-line react-hooks/purity
-  const now = Date.now();
-  const time = (d: Date | string) => new Date(d).getTime();
-  const events = ((await api.public.events.get()).data ?? []).slice(0, 6).map((e) => ({
-    id: e.id,
-    name: e.name,
-    type: typeLabel[e.type],
-    registerStart: time(e.registerStartedAt),
-    registerEnd: time(e.registerEndedAt),
-    start: time(e.startedAt),
-    end: time(e.endedAt),
-  }));
-  const win = { from: now - 7 * DAY, to: now + 21 * DAY };
-  const nowX = ((now - win.from) / (win.to - win.from)) * 100;
+  const all = (await api.public.events.get()).data ?? [];
+  const events = all.slice(0, 6).map((e) => {
+    const p = e.phase;
+    // Row action: the scoreboard once play has started, otherwise the event page.
+    const [cta, href, primary] = p.running
+      ? ["ดูตารางคะแนน", `/scoreboard/${e.id}`, true]
+      : p.ended
+        ? ["ดูผล", `/scoreboard/${e.id}`, false]
+        : ["ดูรายละเอียด", `/events/${e.id}`, p.registrationOpen];
+    return { ...e, status: eventStatus(p), when: `${formatDateTime(e.startedAt)} – ${formatDateTime(e.endedAt)}`, cta, href, primary };
+  });
+  // Hero card: the running event, else the next one to start.
+  const featured =
+    all.find((e) => e.phase.running) ??
+    all.filter((e) => !e.phase.ended).sort((a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime())[0];
 
   return (
-    <>
-      <section className="mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 lg:px-8">
-        <h1 className="max-w-3xl font-display text-3xl font-bold text-balance sm:text-4xl">
-          {/* Thai has no spaces: wrap phrases so lines break between them, not mid-phrase */}
-          <span className="inline-block">ฝึกเจาะระบบ</span>
-          <span className="inline-block">ในสนามที่ถูกกฎหมาย</span> <span className="inline-block">แล้วลงแข่งจริง</span>
-        </h1>
-        <p className="mt-4 max-w-prose text-lg text-ink-2">
-          โจทย์ CTF จากภาควิชาวิศวกรรมคอมพิวเตอร์ ตั้งแต่เว็บ เครือข่าย ไปจนถึงฮาร์ดแวร์ พร้อมคอร์สปูพื้นฐานให้เริ่มได้แม้ไม่เคยแข่งมาก่อน
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <ButtonLink href="/register">สมัครสมาชิก</ButtonLink>
-          <ButtonLink href="/courses" variant="secondary">
-            ดูคอร์สเรียน
-          </ButtonLink>
-        </div>
-      </section>
-
-      <section aria-labelledby="schedule" className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-ink pt-4">
-          <h2 id="schedule" className="font-display text-xl font-semibold">ตารางการแข่งขัน</h2>
-          <p className="flex items-center gap-4 text-sm text-ink-2">
-            <span className="flex items-center gap-2"><span aria-hidden className="h-2 w-6 rounded-tag border border-accent" />เปิดรับสมัคร</span>
-            <span className="flex items-center gap-2"><span aria-hidden className="h-2 w-6 rounded-tag bg-accent" />แข่งขัน</span>
+    <div>
+      <section className="grid items-center gap-12 pt-8 pb-10 md:pt-18 md:pb-20 lg:grid-cols-2">
+        <div className="flex flex-col items-start gap-5">
+          <Badge>
+            <GraduationCap size={14} aria-hidden />
+            ภาควิชาวิศวกรรมคอมพิวเตอร์
+          </Badge>
+          <h1 className="font-display text-4xl font-bold text-balance md:text-5xl">
+            {/* Thai has no spaces: wrap phrases so lines break between them, not mid-phrase */}
+            <span className="inline-block">ฝึกเจาะระบบ</span>
+            <span className="inline-block">ในสนามที่ถูกกฎหมาย</span> <span className="inline-block">แล้วลงแข่งจริง</span>
+          </h1>
+          <p className="max-w-[560px] text-lg leading-[1.75] text-ink-2">
+            โจทย์ CTF จากภาควิชาวิศวกรรมคอมพิวเตอร์ ตั้งแต่เว็บ เครือข่าย ไปจนถึงฮาร์ดแวร์ พร้อมคอร์สปูพื้นฐานให้เริ่มได้แม้ไม่เคยแข่งมาก่อน
           </p>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="/register">
+              <ArrowRight size={20} aria-hidden />
+              สมัครสมาชิก
+            </ButtonLink>
+            <ButtonLink href="#schedule" variant="secondary">
+              ดูตารางการแข่งขัน
+            </ButtonLink>
+          </div>
         </div>
-        <ol className="mt-4 flex flex-col">
-          {events.length === 0 && <li className="border-t border-line py-4 text-ink-2">ยังไม่มีการแข่งขันที่ประกาศ</li>}
-          {events.map((e) => {
-            const reg = spanPercent(e.registerStart, e.registerEnd, win);
-            const run = spanPercent(e.start, e.end, win);
-            return (
-              <li key={e.id} className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line py-4 md:grid-cols-[16rem_1fr] md:items-center">
-                <div className="min-w-0">
-                  <Link href={`/scoreboard/${e.id}`} className="font-medium text-accent hover:underline">{e.name}</Link>
-                  <p className="text-sm text-ink-2">
-                    {e.type}, เริ่ม {formatDateTime(e.start)}
-                  </p>
-                </div>
-                {/* Gantt row: 7 days back to 21 days ahead; positions are real dates. */}
-                <div aria-hidden className="relative h-6">
-                  <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
-                  {reg && <span className="absolute top-1/2 h-2 -translate-y-1/2 rounded-tag border border-accent bg-paper" style={{ left: `${reg.left}%`, width: `${reg.width}%` }} />}
-                  {run && <span className="absolute top-1/2 h-2 min-w-1 -translate-y-1/2 rounded-tag bg-accent" style={{ left: `${run.left}%`, width: `${run.width}%` }} />}
-                  <span className="absolute -inset-y-1 w-px bg-ink" style={{ left: `${nowX}%` }} />
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="border-t border-line pt-3 text-sm text-ink-2 md:pl-[22rem]">เส้นแนวตั้งคือเวลาปัจจุบัน ช่วงที่แสดงคือ 7 วันก่อนถึง 21 วันข้างหน้า</p>
+
+        {featured && (
+          <section aria-labelledby="featured-title" className="flex min-w-0 flex-col gap-5 rounded-panel bg-accent-fill p-6 text-on-accent sm:p-7">
+            <span className="flex items-center gap-2 text-label font-semibold">
+              <Broadcast size={18} aria-hidden />
+              {featured.phase.running ? "กำลังแข่งขัน" : eventStatus(featured.phase).label}
+            </span>
+            <div>
+              <h2 id="featured-title" className="font-display text-3xl font-bold">
+                {featured.name}
+              </h2>
+              <p className="mt-1 text-on-accent-2">
+                {typeLabel[featured.type]} · {formatDateTime(featured.startedAt)} – {formatDateTime(featured.endedAt)}
+              </p>
+            </div>
+            <div className="border-t border-on-accent-2 pt-5">
+              <p className="text-sm text-on-accent-2">{featured.phase.running ? "เหลือเวลา" : "เริ่มแข่ง"}</p>
+              <p role={featured.phase.running ? "timer" : undefined} className="font-display text-3xl font-bold tabular-nums">
+                {featured.phase.running ? <Countdown startedAt={featured.startedAt} endedAt={featured.endedAt} /> : formatDateTime(featured.startedAt)}
+              </p>
+            </div>
+            <Link
+              href={featured.phase.running ? `/scoreboard/${featured.id}` : `/events/${featured.id}`}
+              className="inline-flex h-11 items-center gap-2 self-start rounded-control bg-on-accent px-[18px] font-semibold text-deep transition-colors duration-120 ease-snap hover:bg-on-accent-2 focus-visible:outline-on-accent"
+            >
+              {featured.phase.running ? <ListNumbers size={20} aria-hidden /> : <ArrowRight size={20} aria-hidden />}
+              {featured.phase.running ? "ดูตารางคะแนน" : "ดูรายละเอียด"}
+            </Link>
+          </section>
+        )}
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3 lg:px-8">
-        {[
-          ["แข่งแบบเดี่ยวหรือทีม", "ผู้จัดเลือกได้ต่องาน ทีมละหลายคน คะแนนรวมเป็นของทีม"],
-          ["First blood ได้คะแนนพิเศษ", "คนแรกที่ส่ง flag ถูกได้โบนัส ถ้าส่งพร้อมกัน ระบบนับคนที่บันทึกก่อนเพียงคนเดียว"],
-          ["เรียนเป็นคอร์ส เก็บ EXP", "อ่านเนื้อหา ตอบคำถาม สะสม EXP และเลเวล ต่อเนื่องได้ทุกวัน"],
-        ].map(([t, d]) => (
-          <div key={t} className="border-t border-line pt-4">
-            <h3 className="font-display text-lg font-semibold">{t}</h3>
-            <p className="mt-1 text-ink-2">{d}</p>
-          </div>
-        ))}
+      <section id="schedule" aria-labelledby="schedule-title" className="scroll-mt-4 pb-16">
+        <div className="mb-5">
+          <h2 id="schedule-title" className="font-display text-3xl font-bold">
+            ตารางการแข่งขัน
+          </h2>
+          <p className="mt-1 text-ink-2">เวลาทั้งหมดเป็นเวลาประเทศไทย</p>
+        </div>
+        {events.length === 0 ? (
+          <Panel>
+            <p className="text-ink-2">ยังไม่มีการแข่งขันที่ประกาศ</p>
+          </Panel>
+        ) : (
+          <>
+            <Panel flush className="max-md:hidden">
+              <Table caption="ตารางการแข่งขัน">
+                <THead>
+                  <tr>
+                    <Th className="pl-6">การแข่งขัน</Th>
+                    <Th>วันและเวลา</Th>
+                    <Th>รูปแบบ</Th>
+                    <Th>สถานะ</Th>
+                    <Th className="pr-6 text-right">การดำเนินการ</Th>
+                  </tr>
+                </THead>
+                <TBody>
+                  {events.map((e) => (
+                    <Tr key={e.id}>
+                      <Td className="pl-6 font-semibold">{e.name}</Td>
+                      <Td className="tabular-nums">{e.when}</Td>
+                      <Td className="text-ink-2">{typeLabel[e.type]}</Td>
+                      <Td>
+                        <Badge tone={e.status.tone}>{e.status.label}</Badge>
+                      </Td>
+                      <Td className="pr-6 text-right">
+                        <ButtonLink href={e.href} size="sm" variant={e.primary ? "primary" : "secondary"}>
+                          {e.cta}
+                        </ButtonLink>
+                      </Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
+            </Panel>
+            <ul className="divide-y divide-line rounded-panel border border-line bg-surface md:hidden">
+              {events.map((e) => (
+                <li key={e.id} className="flex flex-col gap-1.5 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <strong className="min-w-0 text-md font-semibold">{e.name}</strong>
+                    <Badge tone={e.status.tone}>{e.status.label}</Badge>
+                  </div>
+                  <span className="text-label tabular-nums">{e.when}</span>
+                  <span className="text-label text-ink-2">{typeLabel[e.type]}</span>
+                  <ButtonLink href={e.href} variant={e.primary ? "primary" : "secondary"} className="mt-1 self-start">
+                    {e.cta}
+                  </ButtonLink>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
-    </>
+
+      <section aria-labelledby="features-title" className="pb-18">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <h2 id="features-title" className="font-display text-3xl font-bold">
+            แข่งและเรียนในที่เดียว
+          </h2>
+          <Link href="/courses" className="inline-flex h-10 items-center rounded-control px-3.5 text-label font-semibold text-accent hover:bg-raised">
+            ดูคอร์สทั้งหมด
+          </Link>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {features.map(({ icon: Icon, title, text }) => (
+            <article key={title} className="min-w-0 rounded-panel border border-line bg-surface p-6">
+              <span aria-hidden className="grid size-11 place-items-center rounded-control bg-raised">
+                <Icon size={22} />
+              </span>
+              <h3 className="mt-4 mb-1 text-lg font-semibold">{title}</h3>
+              <p className="leading-[1.7] text-ink-2">{text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

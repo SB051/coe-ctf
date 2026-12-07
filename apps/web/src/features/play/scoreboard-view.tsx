@@ -1,8 +1,11 @@
 "use client";
+import { ProjectorScreen, Timer } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
+import { Stat } from "@/components/ui/stat";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -15,7 +18,7 @@ import type { ScoreboardData, Standing } from "./types";
 const POLL_MS = 20_000;
 const timeFmt = new Intl.DateTimeFormat("th-TH", { timeStyle: "medium", timeZone: "Asia/Bangkok" });
 
-/** Live scoreboard (polling). Same ranking function on the API for player and public views. */
+/** Live scoreboard (polling). Same ranking function on the API for player and public views. Public = projector layout. */
 export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardData; source: "player" | "public"; meId?: string }) {
   const id = initial.event.id;
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -30,39 +33,136 @@ export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardD
   );
   const e = data.event;
   const s = eventStatus(e.phase);
-  const myTeam = data.individuals.find((r) => r.id === meId)?.teamId;
+  const team = e.type === "team";
+  const me = data.individuals.find((r) => r.id === meId);
+  const myTeam = me?.teamId ?? undefined;
+  const mine = team ? data.teams.find((t) => t.id === myTeam) : me;
+  const updated = `อัปเดตอัตโนมัติทุก 20 วินาที${updatedAt ? ` ล่าสุด ${timeFmt.format(updatedAt)}` : ""}`;
+  const meta = (
+    <div className="mt-1 flex flex-wrap items-center gap-2 text-ink-2">
+      <Badge tone={s.tone}>{s.label}</Badge>
+      <Badge>{typeLabel[e.type]}</Badge>
+      <span className="text-sm">{updated}</span>
+    </div>
+  );
+  const individuals = (
+    <RankTable
+      title={team ? "อันดับรายบุคคล" : "อันดับ"}
+      nameLabel="ชื่อ"
+      meLabel="คุณ"
+      rows={data.individuals}
+      showTeam={team}
+      highlight={meId}
+      empty="ยังไม่มีผู้เข้าแข่งขัน"
+    />
+  );
+
+  if (source === "public") {
+    const main = team ? data.teams : data.individuals;
+    return (
+      <div className="flex flex-col gap-7">
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+          <div className="min-w-0 flex-[1_1_20rem]">
+            <h1 className="font-display text-3xl font-bold sm:text-4xl">ตารางคะแนน</h1>
+            <p className="text-lg text-ink-2 xl:text-xl">{e.name}</p>
+            {meta}
+          </div>
+          <div className="flex min-h-18 flex-wrap items-center gap-x-3.5 gap-y-1 rounded-panel bg-accent-fill px-6 py-3 text-on-accent">
+            <Timer size={28} aria-hidden />
+            <span className="text-lg xl:text-xl">เหลือเวลา</span>
+            <span role="timer" className="font-display text-3xl leading-none font-bold whitespace-nowrap tabular-nums sm:text-4xl xl:text-5xl">
+              <Countdown startedAt={e.startedAt} endedAt={e.endedAt} />
+            </span>
+          </div>
+        </div>
+
+        {main.length === 0 ? (
+          <Panel>
+            <EmptyState title={team ? "ยังไม่มีทีมในการแข่งขันนี้" : "ยังไม่มีผู้เข้าแข่งขัน"} />
+          </Panel>
+        ) : (
+          <>
+            <ol aria-label="สามอันดับแรก" className="grid gap-4 md:grid-cols-3 xl:gap-6">
+              {main.slice(0, 3).map((r) => {
+                const one = r.rank === 1;
+                return (
+                  <li
+                    key={r.id}
+                    className={cn(
+                      "flex min-h-40 flex-col justify-between gap-4 rounded-panel border px-6 py-5 xl:min-h-54 xl:px-8 xl:py-6",
+                      one ? "border-accent-fill bg-accent-fill text-on-accent" : "border-line bg-surface",
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <span className="font-display text-5xl leading-none font-bold tabular-nums xl:text-6xl">{r.rank}</span>
+                      <span className="min-w-0 text-2xl leading-tight font-semibold break-words xl:text-3xl">{r.name}</span>
+                    </div>
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-display text-4xl leading-none font-bold tabular-nums xl:text-5xl">{formatNumber(r.score)}</span>
+                      <span className={cn("text-lg xl:text-xl", one ? "text-on-accent-2" : "text-ink-2")}>คะแนน</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            {main.length > 3 && (
+              <Panel flush>
+                <Table caption={team ? "อันดับทีม" : "อันดับ"}>
+                  <THead>
+                    <tr className="xl:text-xl">
+                      <Th numeric className="w-24 xl:w-32">อันดับ</Th>
+                      <Th>{team ? "ทีม" : "ชื่อ"}</Th>
+                      <Th numeric className="w-40 xl:w-56">คะแนน</Th>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {main.slice(3).map((r) => (
+                      <Tr key={r.id}>
+                        <Td numeric className="font-display text-2xl font-bold text-ink-2 xl:text-3xl">{r.rank}</Td>
+                        <Td className="text-lg font-medium xl:text-3xl">{r.name}</Td>
+                        <Td numeric className="font-display text-2xl font-bold xl:text-4xl">{formatNumber(r.score)}</Td>
+                      </Tr>
+                    ))}
+                  </TBody>
+                </Table>
+              </Panel>
+            )}
+          </>
+        )}
+        {team && individuals}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">
-            <span className="inline-block">ตารางคะแนน</span> <span className="inline-block">{e.name}</span>
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-            <Badge tone={s.tone}>{s.label}</Badge>
-            <Badge>{typeLabel[e.type]}</Badge>
-            <span>อัปเดตอัตโนมัติทุก 20 วินาที{updatedAt ? ` ล่าสุด ${timeFmt.format(updatedAt)}` : ""}</span>
-          </div>
+          <h1 className="font-display text-3xl font-bold sm:text-4xl">ตารางคะแนน</h1>
+          <p className="text-ink-2">{e.name}</p>
+          {meta}
         </div>
-        <div className="text-right">
-          <p className="text-sm text-ink-2">เวลาที่เหลือ</p>
-          <p className="font-display text-2xl font-semibold tabular-nums">
-            <Countdown startedAt={e.startedAt} endedAt={e.endedAt} />
-          </p>
-        </div>
+        {e.phase.published && (
+          <ButtonLink href={`/scoreboard/${id}`} variant="secondary" className="max-lg:hidden">
+            <ProjectorScreen size={18} aria-hidden />โหมดโปรเจกเตอร์
+          </ButtonLink>
+        )}
       </div>
 
-      {e.type === "team" && <RankTable title="อันดับทีม" nameLabel="ทีม" meLabel="ทีมคุณ" rows={data.teams} highlight={myTeam ?? undefined} empty="ยังไม่มีทีมในการแข่งขันนี้" />}
-      <RankTable
-        title={e.type === "team" ? "อันดับรายบุคคล" : "อันดับ"}
-        nameLabel="ชื่อ"
-        meLabel="คุณ"
-        rows={data.individuals}
-        showTeam={e.type === "team"}
-        highlight={meId}
-        empty="ยังไม่มีผู้เข้าแข่งขัน"
-      />
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.75rem),1fr))] gap-3">
+        <Stat label="เหลือเวลา">
+          <span role="timer"><Countdown startedAt={e.startedAt} endedAt={e.endedAt} /></span>
+        </Stat>
+        {mine && (
+          <Stat label={team ? "ทีมของคุณ" : "อันดับของคุณ"}>
+            {mine.rank} <span className="font-sans text-lg font-normal text-ink-2">· {formatNumber(mine.score)} คะแนน</span>
+          </Stat>
+        )}
+        <Stat label={team ? "ทีมทั้งหมด" : "ผู้เข้าแข่งขัน"}>{formatNumber(team ? data.teams.length : data.individuals.length)}</Stat>
+      </dl>
+
+      {team && <RankTable title="อันดับทีม" nameLabel="ทีม" meLabel="ทีมของคุณ" rows={data.teams} highlight={myTeam} empty="ยังไม่มีทีมในการแข่งขันนี้" />}
+      {individuals}
     </div>
   );
 }
@@ -71,34 +171,48 @@ type RankTableProps = { title: string; nameLabel: string; meLabel: string; rows:
 
 function RankTable({ title, nameLabel, meLabel, rows, showTeam, highlight, empty }: RankTableProps) {
   return (
-    <Panel title={title} flush>
-      {rows.length === 0 ? (
-        <EmptyState title={empty} />
-      ) : (
-        <Table caption={title}>
-          <THead>
-            <tr>
-              <Th numeric className="w-16">อันดับ</Th>
-              <Th>{nameLabel}</Th>
-              {showTeam && <Th>ทีม</Th>}
-              <Th numeric>คะแนน</Th>
-            </tr>
-          </THead>
-          <TBody>
-            {rows.map((r) => (
-              <Tr key={r.id} className={cn(r.id === highlight && "bg-accent/10 shadow-[inset_3px_0_0_var(--color-accent)] hover:bg-accent/15")}>
-                <Td numeric className={cn("font-display text-lg font-semibold", r.rank > 3 && "text-ink-2")}>{r.rank}</Td>
-                <Td className="font-medium">
-                  {r.name}
-                  {r.id === highlight && <span className="ml-2 text-xs font-normal text-ink-2">({meLabel})</span>}
-                </Td>
-                {showTeam && <Td className="text-ink-2">{r.teamName}</Td>}
-                <Td numeric className="font-display text-lg font-semibold">{formatNumber(r.score)}</Td>
-              </Tr>
-            ))}
-          </TBody>
-        </Table>
-      )}
-    </Panel>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      <Panel flush>
+        {rows.length === 0 ? (
+          <EmptyState title={empty} />
+        ) : (
+          <Table caption={title}>
+            <THead>
+              <tr>
+                <Th className="w-20 sm:w-24">อันดับ</Th>
+                <Th>{nameLabel}</Th>
+                {showTeam && <Th>ทีม</Th>}
+                <Th numeric>คะแนน</Th>
+              </tr>
+            </THead>
+            <TBody>
+              {rows.map((r) => (
+                <Tr key={r.id} className={cn(r.id === highlight && "bg-selected")}>
+                  <Td>
+                    <span
+                      className={cn(
+                        "inline-grid size-8 place-items-center rounded-lg font-display text-lg font-bold tabular-nums",
+                        r.rank <= 3 ? "bg-accent-fill text-on-accent" : "text-ink-2",
+                      )}
+                    >
+                      {r.rank}
+                    </span>
+                  </Td>
+                  <Td className="text-md font-semibold">
+                    <span className="inline-flex flex-wrap items-center gap-2.5">
+                      {r.name}
+                      {r.id === highlight && <Badge tone="strong">{meLabel}</Badge>}
+                    </span>
+                  </Td>
+                  {showTeam && <Td className="text-ink-2">{r.teamName}</Td>}
+                  <Td numeric className="font-display text-xl font-bold">{formatNumber(r.score)}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        )}
+      </Panel>
+    </section>
   );
 }

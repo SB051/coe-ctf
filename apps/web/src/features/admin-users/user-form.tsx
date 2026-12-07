@@ -1,7 +1,8 @@
 "use client";
+import { WarningCircle } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, FormField, Input, Select, useToast } from "@/components/ui";
+import { Button, FormField, Input, Note, Select, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { apiError, fieldForCode, roleLabel, roles, validateUser, type Role, type UserValues } from "./logic";
 
@@ -47,9 +48,9 @@ export function UserForm({ userId, initial, organizations }: { userId?: string; 
   return (
     <form noValidate onSubmit={onSubmit} className="grid max-w-3xl gap-4 sm:grid-cols-2">
       {errors.form && (
-        <p role="alert" className="rounded-control border border-danger/60 bg-danger/10 px-3 py-2 text-sm text-danger sm:col-span-2">
+        <Note tone="fault" role="alert" className="sm:col-span-2">
           {errors.form}
-        </p>
+        </Note>
       )}
       <FormField label="ชื่อผู้ใช้" hint="ใช้เข้าสู่ระบบ: a-z, 0-9, _ หรือ ." error={errors.username} required>
         <Input name="username" defaultValue={initial?.username} autoComplete="off" className="font-mono" />
@@ -78,18 +79,23 @@ export function UserForm({ userId, initial, organizations }: { userId?: string; 
         </Select>
       </FormField>
       <fieldset className="flex flex-col gap-1.5" aria-describedby={errors.roles ? "roles-error" : undefined}>
-        <legend className="mb-1.5 text-sm font-medium text-ink">
+        <legend className="mb-1.5 text-label font-semibold text-ink">
           บทบาท<span className="text-danger"> *</span>
         </legend>
         <div className="flex flex-wrap gap-x-5">
           {roles.map((r) => (
-            <label key={r} className="flex min-h-10 items-center gap-2 text-sm">
-              <input type="checkbox" name="roles" value={r} defaultChecked={(initial?.roles ?? ["user"]).includes(r)} className="size-4 accent-accent" />
+            <label key={r} className="flex min-h-11 cursor-pointer items-center gap-2.5">
+              <input type="checkbox" name="roles" value={r} defaultChecked={(initial?.roles ?? ["user"]).includes(r)} className="size-5 accent-accent-fill" />
               {roleLabel[r]}
             </label>
           ))}
         </div>
-        {errors.roles && <p id="roles-error" className="text-sm text-danger">{errors.roles}</p>}
+        {errors.roles && (
+          <p id="roles-error" role="alert" className="flex items-start gap-1.5 text-sm text-danger">
+            <WarningCircle aria-hidden size={16} className="mt-[0.2em] shrink-0" />
+            {errors.roles}
+          </p>
+        )}
       </fieldset>
       {create && (
         <>
@@ -101,7 +107,7 @@ export function UserForm({ userId, initial, organizations }: { userId?: string; 
           </FormField>
         </>
       )}
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex justify-end gap-2 border-t border-line pt-5 sm:col-span-2">
         <Button type="submit" loading={busy}>{create ? "สร้างบัญชี" : "บันทึกข้อมูล"}</Button>
       </div>
     </form>

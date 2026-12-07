@@ -1,9 +1,11 @@
 "use client";
+import { Plus, UserMinus } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Dialog, EmptyState, FormField, Panel, Select, Table, TBody, Td, Th, THead, Tr, useToast } from "@/components/ui";
+import { Badge, Button, Dialog, EmptyState, FormField, iconAction, Panel, Select, Table, TBody, Td, Th, THead, Tr, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { UserPicker } from "./user-picker";
+import { UserCell } from "./user-cell";
 import { problemOf, roleLabel, userLabel, type RoleRow, type UserOption } from "./utils";
 
 type Kind = keyof typeof roleLabel;
@@ -46,12 +48,12 @@ export function RolesPanel({ eventId, rows, readOnly }: { eventId: string; rows:
     <div className="flex flex-col gap-6">
       {!readOnly && (
         <Panel title="เพิ่มผู้ใช้เข้าการแข่งขัน" description="เพิ่มได้โดยไม่ต้องใช้รหัสและนอกช่วงรับสมัคร ผู้ร่วมจัดดูหน้าจัดการของงานนี้ได้แต่แก้ไขไม่ได้">
-          <div className="grid gap-4 md:grid-cols-[1fr_14rem]">
+          <div className="grid items-start gap-x-5 gap-y-4 md:grid-cols-[1fr_14rem]">
             {picked ? (
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">ผู้ใช้</span>
-                <div className="flex min-h-10 items-center justify-between gap-2 rounded-control border border-line-strong px-3">
-                  <span>{userLabel(picked)} <span className="text-sm text-ink-2">({picked.username ?? picked.email})</span></span>
+                <span className="text-label font-semibold">ผู้ใช้</span>
+                <div className="flex min-h-11 items-center justify-between gap-2 rounded-control border border-line-strong bg-paper py-1 pr-1 pl-2">
+                  <UserCell name={userLabel(picked)} sub={picked.username ?? picked.email} />
                   <Button size="sm" variant="ghost" onClick={() => setPicked(null)}>เปลี่ยน</Button>
                 </div>
               </div>
@@ -66,7 +68,10 @@ export function RolesPanel({ eventId, rows, readOnly }: { eventId: string; rows:
             </FormField>
           </div>
           <div className="mt-4 flex justify-end">
-            <Button onClick={assign} loading={busy} disabled={!picked}>กำหนดบทบาท</Button>
+            <Button onClick={assign} loading={busy} disabled={!picked}>
+              <Plus size={20} aria-hidden />
+              กำหนดบทบาท
+            </Button>
           </div>
         </Panel>
       )}
@@ -78,30 +83,36 @@ export function RolesPanel({ eventId, rows, readOnly }: { eventId: string; rows:
           <Table caption="บทบาทในการแข่งขัน">
             <THead>
               <tr>
-                <Th>ชื่อ</Th>
-                <Th>ชื่อผู้ใช้</Th>
+                <Th>ผู้ใช้</Th>
                 <Th>บทบาท</Th>
-                <Th><span className="sr-only">การจัดการ</span></Th>
+                {!readOnly && <Th><span className="sr-only">การจัดการ</span></Th>}
               </tr>
             </THead>
             <TBody>
               {rows.map((r) => (
                 <Tr key={r.id}>
-                  <Td className="font-medium">{userLabel(r.user)}</Td>
-                  <Td className="text-ink-2">{r.user.username ?? r.user.email}</Td>
+                  <Td className="min-w-48">
+                    <UserCell name={userLabel(r.user)} sub={r.user.username ?? r.user.email} />
+                  </Td>
                   <Td>
                     {readOnly ? (
                       <Badge tone={r.role === "contributor" ? "outline" : "neutral"}>{roleLabel[r.role]}</Badge>
                     ) : (
-                      <Select aria-label={`บทบาทของ ${userLabel(r.user)}`} value={r.role} disabled={busy} onChange={(e) => change(r, e.target.value as Kind)} className="min-w-36">
+                      <Select aria-label={`บทบาทของ ${userLabel(r.user)}`} value={r.role} disabled={busy} onChange={(e) => change(r, e.target.value as Kind)} className="min-w-36 sm:w-44">
                         <option value="competitor">ผู้แข่งขัน</option>
                         <option value="contributor">ผู้ร่วมจัด</option>
                       </Select>
                     )}
                   </Td>
-                  <Td className="text-right">
-                    {!readOnly && <Button size="sm" variant="ghost" className="text-danger" onClick={() => setRevoking(r)}>ถอนสิทธิ์</Button>}
-                  </Td>
+                  {!readOnly && (
+                    <Td>
+                      <div className="flex justify-end">
+                        <button type="button" className={iconAction} aria-label={`ถอนสิทธิ์ ${userLabel(r.user)}`} title="ถอนสิทธิ์" onClick={() => setRevoking(r)}>
+                          <UserMinus size={20} aria-hidden />
+                        </button>
+                      </div>
+                    </Td>
+                  )}
                 </Tr>
               ))}
             </TBody>
@@ -110,6 +121,7 @@ export function RolesPanel({ eventId, rows, readOnly }: { eventId: string; rows:
       </Panel>
 
       <Dialog
+        role="alertdialog"
         open={!!revoking}
         onClose={() => setRevoking(null)}
         title="ถอนสิทธิ์ผู้ใช้"

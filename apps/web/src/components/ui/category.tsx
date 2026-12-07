@@ -1,5 +1,5 @@
 import {
-  Binoculars, Bug, Cpu, FolderSimple, Globe, ImageSquare, Key, MagnifyingGlass, PuzzlePiece, ShareNetwork, Wrench,
+  Binoculars, BracketsCurly, Circuitry, Cpu, Fingerprint, FolderSimple, Globe, ImageSquare, Key, PuzzlePiece, ShareNetwork,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { createElement } from "react";
@@ -9,13 +9,13 @@ import { cn } from "@/lib/cn";
 const rules: Array<[RegExp, Icon]> = [
   [/web|เว็บ/i, Globe],
   [/crypto|รหัส/i, Key],
-  [/pwn|binary|exploit/i, Bug],
-  [/rev/i, Wrench],
-  [/forensic|นิติ/i, MagnifyingGlass],
+  [/pwn|binary|exploit/i, Cpu],
+  [/rev/i, BracketsCurly],
+  [/forensic|นิติ/i, Fingerprint],
   [/net|เครือข่าย/i, ShareNetwork],
   [/osint/i, Binoculars],
   [/stego|ภาพ/i, ImageSquare],
-  [/hardware|iot|embedded|ฮาร์ดแวร์/i, Cpu],
+  [/hardware|iot|embedded|ฮาร์ดแวร์/i, Circuitry],
   [/misc|เบ็ดเตล็ด/i, PuzzlePiece],
 ];
 

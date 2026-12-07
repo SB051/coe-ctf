@@ -13,7 +13,8 @@ type Item = {
   challenge: { id: string; name: string } | null;
 };
 
-const iconBtn = "grid size-10 place-items-center rounded-control text-ink-2 hover:bg-raised hover:text-ink disabled:opacity-30 disabled:pointer-events-none";
+const iconBase = "grid size-10 place-items-center rounded-control text-ink-2 transition-colors duration-120 hover:bg-raised disabled:opacity-30 disabled:pointer-events-none";
+const iconBtn = `${iconBase} hover:text-ink`;
 
 export function ContentList({ courseId, items: initial }: { courseId: string; items: Item[] }) {
   const router = useRouter();
@@ -89,21 +90,21 @@ export function ContentList({ courseId, items: initial }: { courseId: string; it
               setDragOver(null);
             }}
             className={cn(
-              "flex items-start gap-2 px-2 py-3 sm:gap-3 sm:px-4",
+              "flex items-start gap-2 px-2 py-3 transition-colors duration-120 sm:gap-3 sm:px-4",
               dragFrom === i && "opacity-50",
-              dragOver === i && dragFrom !== i && "bg-accent/10",
+              dragOver === i && dragFrom !== i && "bg-raised",
             )}
           >
             <span aria-hidden className="hidden h-10 cursor-grab items-center text-ink-2 sm:flex" title="ลากเพื่อจัดลำดับ">
               <DotsSixVertical size={20} />
             </span>
-            <span className="w-7 shrink-0 pt-2 text-right font-display text-lg font-semibold tabular-nums">{i + 1}</span>
+            <span className="w-7 shrink-0 pt-2 text-right font-display text-lg font-bold tabular-nums">{i + 1}</span>
             <div className="min-w-0 flex-1 pt-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={item.type === "question" ? "outline" : "neutral"}>{item.type === "question" ? "คำถาม" : "บทเรียน"}</Badge>
                 <Badge>{item.exp} EXP</Badge>
               </div>
-              <p className="mt-1 font-medium break-words">{item.header}</p>
+              <p className="mt-1 font-semibold break-words">{item.header}</p>
               {item.headerDescription && <p className="text-sm break-words text-ink-2">{item.headerDescription}</p>}
               {item.challenge && <p className="mt-0.5 text-sm text-ink-2">โจทย์: {item.challenge.name}</p>}
             </div>
@@ -117,7 +118,7 @@ export function ContentList({ courseId, items: initial }: { courseId: string; it
               <Link href={`/admin/courses/${courseId}/contents/${item.id}/edit`} className={iconBtn} aria-label={`แก้ไข "${item.header}"`}>
                 <PencilSimple size={18} />
               </Link>
-              <button type="button" className={cn(iconBtn, "hover:text-danger")} aria-label={`ลบ "${item.header}"`} onClick={() => setToDelete(item)}>
+              <button type="button" className={cn(iconBase, "hover:text-danger")} aria-label={`ลบ "${item.header}"`} onClick={() => setToDelete(item)}>
                 <Trash size={18} />
               </button>
             </div>
@@ -126,12 +127,13 @@ export function ContentList({ courseId, items: initial }: { courseId: string; it
       </ol>
       <Dialog
         open={!!toDelete}
+        role="alertdialog"
         onClose={() => setToDelete(null)}
         title={toDelete?.type === "question" ? `ลบคำถาม “${toDelete?.header}”?` : `ลบบทเรียน “${toDelete?.header}”?`}
         description="เนื้อหาที่เหลือจะเลื่อนลำดับขึ้นมาแทน ความคืบหน้าที่ผู้เรียนทำไว้แล้วยังอยู่"
         actions={
           <>
-            <Button variant="ghost" onClick={() => setToDelete(null)}>ยกเลิก</Button>
+            <Button variant="secondary" onClick={() => setToDelete(null)}>ยกเลิก</Button>
             <Button variant="danger" onClick={() => toDelete && remove(toDelete)}>
               {toDelete?.type === "question" ? "ลบคำถาม" : "ลบบทเรียน"}
             </Button>

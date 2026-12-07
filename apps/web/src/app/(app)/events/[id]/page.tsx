@@ -1,8 +1,11 @@
+import { CalendarBlank, CaretLeft, CheckCircle, Flag, Timer, Trophy } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { Countdown } from "@/features/play/countdown";
 import { JoinForm } from "@/features/play/join-form";
 import { eventStatus, typeLabel } from "@/features/play/lib";
 import { TeamLobby } from "@/features/play/team-lobby";
@@ -21,36 +24,51 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const needsTeam = e.type === "team" && !e.myTeamId;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">{e.name}</h1>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Badge tone={s.tone}>{s.label}</Badge>
-            <Badge>{typeLabel[e.type]}</Badge>
-            {e.joined && <Badge tone="accent">เข้าร่วมแล้ว</Badge>}
-          </div>
-        </div>
-        {(e.joined || e.isAdmin) && (
-          <div className="flex flex-wrap gap-2">
-            {(e.phase.started || e.isAdmin) && !needsTeam && <ButtonLink href={`/events/${e.id}/board`}>เปิดโจทย์</ButtonLink>}
-            <ButtonLink href={`/events/${e.id}/scoreboard`} variant="secondary">ตารางคะแนน</ButtonLink>
-          </div>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <Link href="/events" className="inline-flex min-h-10 items-center gap-1.5 self-start text-label text-ink-2 hover:text-ink">
+        <CaretLeft size={16} aria-hidden />การแข่งขันทั้งหมด
+      </Link>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="flex flex-col gap-6">
-          {e.description && (
-            <Panel title="รายละเอียด">
-              <p className="max-w-prose whitespace-pre-line">{e.description}</p>
-            </Panel>
-          )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap gap-2">
+              <Badge tone={s.tone}>{s.label}</Badge>
+              <Badge>{typeLabel[e.type]}</Badge>
+              {e.type === "team" && <Badge>ทีมละไม่เกิน {e.teamSizeLimit} คน</Badge>}
+              {e.joined && (
+                <Badge tone="accent">
+                  <CheckCircle size={14} weight="fill" aria-hidden />เข้าร่วมแล้ว
+                </Badge>
+              )}
+            </div>
+            <h1 className="font-display text-3xl font-bold sm:text-4xl">{e.name}</h1>
+            <p className="flex items-center gap-2 text-ink-2 tabular-nums">
+              <CalendarBlank size={18} aria-hidden className="shrink-0" />
+              {formatDateTime(e.startedAt)} ถึง {formatDateTime(e.endedAt)}
+            </p>
+            {(e.joined || e.isAdmin) && (
+              <div className="flex flex-wrap gap-2 pt-1.5">
+                {(e.phase.started || e.isAdmin) && !needsTeam && (
+                  <ButtonLink href={`/events/${e.id}/board`}>
+                    <Flag size={18} aria-hidden />เปิดโจทย์
+                  </ButtonLink>
+                )}
+                <ButtonLink href={`/events/${e.id}/scoreboard`} variant="secondary">
+                  <Trophy size={18} aria-hidden />ตารางคะแนน
+                </ButtonLink>
+              </div>
+            )}
+          </div>
+
+          {e.description && <p className="max-w-prose text-md leading-[1.8] whitespace-pre-line">{e.description}</p>}
 
           {!e.joined && (
             <Panel title="เข้าร่วมการแข่งขัน">
               {e.phase.registrationOpen ? (
-                <JoinForm eventId={e.id} eventName={e.name} />
+                <div className="max-w-md">
+                  <JoinForm eventId={e.id} eventName={e.name} />
+                </div>
               ) : (
                 <p className="text-ink-2">
                   ไม่อยู่ในช่วงรับสมัคร ({formatDateTime(e.registerStartedAt)} ถึง {formatDateTime(e.registerEndedAt)})
@@ -72,7 +90,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
               flush
             >
               {!e.joined && !e.isAdmin ? (
-                <p className="px-4 py-4 text-sm text-ink-2 sm:px-5">ใส่รหัสเข้าร่วมก่อน แล้วจึงสร้างหรือเข้าร่วมทีมได้</p>
+                <p className="px-5 py-5 text-label text-ink-2 sm:px-6">ใส่รหัสเข้าร่วมก่อน แล้วจึงสร้างหรือเข้าร่วมทีมได้</p>
               ) : (
                 <TeamLobby event={e} canChange={canChangeTeam} />
               )}
@@ -80,25 +98,37 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           )}
         </div>
 
-        <Panel title="กำหนดการ">
-          <dl className="flex flex-col gap-3 text-sm">
-            <Row label="รับสมัคร" from={e.registerStartedAt} to={e.registerEndedAt} />
-            <Row label="แข่งขัน" from={e.startedAt} to={e.endedAt} />
-          </dl>
-          {e.type === "solo" || <p className="mt-4 text-sm text-ink-2">ทีมละไม่เกิน {e.teamSizeLimit} คน</p>}
-        </Panel>
+        <div className="flex min-w-0 flex-col gap-4">
+          {e.phase.running && (
+            <section aria-labelledby="ev-now" className="flex flex-col gap-3.5 rounded-panel bg-accent-fill p-6 text-on-accent">
+              <h2 id="ev-now" className="flex items-center gap-2 font-semibold">
+                <Timer size={20} aria-hidden />เหลือเวลา
+              </h2>
+              <p role="timer" className="font-display text-4xl leading-tight font-bold tabular-nums">
+                <Countdown startedAt={e.startedAt} endedAt={e.endedAt} />
+              </p>
+              <p className="border-t border-on-accent-2/40 pt-3.5 text-sm text-on-accent-2">จบ {formatDateTime(e.endedAt)}</p>
+            </section>
+          )}
+          <Panel title="กำหนดการ">
+            <dl className="-mt-1">
+              <Row label="เปิดรับสมัคร" at={e.registerStartedAt} />
+              <Row label="ปิดรับสมัคร" at={e.registerEndedAt} />
+              <Row label="เริ่มแข่ง" at={e.startedAt} />
+              <Row label="จบการแข่งขัน" at={e.endedAt} />
+            </dl>
+          </Panel>
+        </div>
       </div>
     </div>
   );
 }
 
-function Row({ label, from, to }: { label: string; from: Date | string; to: Date | string }) {
+function Row({ label, at }: { label: string; at: Date | string }) {
   return (
-    <div>
-      <dt className="font-medium">{label}</dt>
-      <dd className="text-ink-2">
-        {formatDateTime(from)} ถึง {formatDateTime(to)}
-      </dd>
+    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-t border-line py-1.5 first:border-t-0">
+      <dt className="text-ink-2">{label}</dt>
+      <dd className="text-right tabular-nums">{formatDateTime(at)}</dd>
     </div>
   );
 }

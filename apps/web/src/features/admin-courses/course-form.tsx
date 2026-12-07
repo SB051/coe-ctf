@@ -52,7 +52,7 @@ export function CourseForm({ course, types, owners }: { course?: Course; types: 
   }
 
   return (
-    <form noValidate onSubmit={submit} className="grid max-w-3xl gap-4 sm:grid-cols-2">
+    <form noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       <FormField label="ชื่อคอร์ส" error={errors.name} required className="sm:col-span-2">
         <Input name="name" defaultValue={course?.name} maxLength={255} />
       </FormField>
@@ -97,9 +97,9 @@ export function CourseForm({ course, types, owners }: { course?: Course; types: 
           <Input name="cover" type="file" accept="image/png,image/jpeg,image/webp" className="py-2" />
         </FormField>
       </div>
-      <div className="flex flex-wrap gap-2 sm:col-span-2">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-5 sm:col-span-2">
+        <ButtonLink href={course ? `/admin/courses/${course.id}` : "/admin/courses"} variant="secondary">ยกเลิก</ButtonLink>
         <Button type="submit" loading={busy}>{course ? "บันทึกคอร์ส" : "สร้างคอร์ส"}</Button>
-        <ButtonLink href={course ? `/admin/courses/${course.id}` : "/admin/courses"} variant="ghost">ยกเลิก</ButtonLink>
       </div>
     </form>
   );

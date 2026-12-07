@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
-import { ButtonLink, Panel } from "@/components/ui";
+import { Panel } from "@/components/ui";
 import { StatusBadge } from "@/features/admin-content/list-parts";
 import { OrganizationForm } from "@/features/admin-content/organization-form";
 import { StatusAction } from "@/features/admin-content/status-action";
@@ -17,15 +17,17 @@ export default async function EditOrganizationPage({ params }: { params: Promise
   return (
     <>
       <AdminPageHeader
+        back={{ href: "/admin/organizations", label: "หน่วยงาน" }}
+       
         title={org.name}
         actions={
           <>
-            <ButtonLink href="/admin/organizations" variant="ghost">กลับไปรายการหน่วยงาน</ButtonLink>
-            <StatusAction kind="organizations" id={org.id} name={org.name} status={org.status} />
+            <StatusBadge status={org.status} />
+            <StatusAction kind="organizations" id={org.id} name={org.name} status={org.status} labelled />
           </>
         }
       />
-      <Panel title="ข้อมูลหน่วยงาน" actions={<StatusBadge status={org.status} />} className="max-w-2xl">
+      <Panel title="ข้อมูลหน่วยงาน" className="max-w-2xl">
         <OrganizationForm org={org} />
       </Panel>
     </>

@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Trash } from "@phosphor-icons/react";
+import { Plus, Trash, WarningCircle } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button, Input, Table, TBody, Td, Th, THead, Tr, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -30,7 +30,7 @@ export function LevelEditor({ initial }: { initial: number[] }) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <Table caption="EXP สะสมที่ต้องใช้ในแต่ละระดับ">
         <THead>
           <tr>
@@ -69,23 +69,30 @@ export function LevelEditor({ initial }: { initial: number[] }) {
                   disabled={rows.length === 1}
                   onClick={() => setRows(rows.filter((_, j) => j !== i))}
                 >
-                  <Trash size={16} />
+                  <Trash aria-hidden size={16} />
                 </Button>
               </Td>
             </Tr>
           ))}
         </TBody>
       </Table>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          onClick={() => setRows([...rows, String((Number(rows.at(-1)) || 0) + 100)])}
-        >
-          <Plus size={16} /> เพิ่มระดับ
-        </Button>
-        <Button onClick={save} loading={busy}>บันทึกตารางระดับ</Button>
+      <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:px-6">
+        {error && (
+          <p role="alert" className="flex items-start gap-1.5 text-sm text-danger">
+            <WarningCircle aria-hidden size={16} className="mt-[0.2em] shrink-0" />
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => setRows([...rows, String((Number(rows.at(-1)) || 0) + 100)])}
+          >
+            <Plus aria-hidden size={16} /> เพิ่มระดับ
+          </Button>
+          <Button onClick={save} loading={busy}>บันทึกตารางระดับ</Button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

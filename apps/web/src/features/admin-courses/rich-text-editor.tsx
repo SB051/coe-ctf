@@ -35,8 +35,9 @@ const tools: Tool[] = [
 
 const SAFE_HREF = /^(https?:\/\/|mailto:|\/)/i;
 
-export function RichTextEditor({ courseId, defaultValue, onChange, id }: {
-  courseId: string; defaultValue: string; onChange: (html: string) => void; id?: string;
+/** `flush`: no frame of its own, for use as a full-width section inside a card. */
+export function RichTextEditor({ courseId, defaultValue, onChange, id, flush }: {
+  courseId: string; defaultValue: string; onChange: (html: string) => void; id?: string; flush?: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -56,7 +57,12 @@ export function RichTextEditor({ courseId, defaultValue, onChange, id }: {
         "aria-multiline": "true",
         "aria-label": "เนื้อหา",
         // Same typography as the learner view, so the editor previews what learners see.
-        class: cn("min-h-60 px-3 py-2 outline-none", richContentClass, "max-w-none"),
+        // flush: no frame to light up on focus, so the editable area draws its own inset ring
+        class: cn(
+          flush ? "min-h-80 px-5 py-5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-6" : "min-h-60 px-3.5 py-3 outline-none",
+          richContentClass,
+          "max-w-none",
+        ),
       },
     },
     onUpdate: ({ editor: e }) => onChange(e.isEmpty ? "" : e.getHTML()),
@@ -91,19 +97,19 @@ export function RichTextEditor({ courseId, defaultValue, onChange, id }: {
       // keep the editor's selection (and stored marks such as bold) while clicking the toolbar
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="grid size-10 place-items-center rounded-control text-ink-2 hover:bg-raised hover:text-ink disabled:opacity-50 aria-pressed:bg-raised aria-pressed:text-ink"
+      className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors duration-120 hover:bg-raised hover:text-ink disabled:opacity-50 aria-pressed:bg-raised aria-pressed:text-ink"
     >
       <Glyph size={18} />
     </button>
   );
 
   return (
-    <div className="rounded-control border border-line-strong bg-surface focus-within:border-ink">
-      <div role="toolbar" aria-label="เครื่องมือจัดรูปแบบ" className="flex flex-wrap gap-0.5 border-b border-line p-1">
+    <div className={flush ? undefined : "rounded-control border border-line-strong bg-paper focus-within:border-accent"}>
+      <div role="toolbar" aria-label="เครื่องมือจัดรูปแบบ" className="flex flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5">
         {tools.map((t) => button(t.label, t.icon, () => editor && t.run(editor), editor ? (t.active?.(editor) ?? false) : false))}
         {button("ใส่ลิงก์", LinkSimple, () => editor && link(editor), editor?.isActive("link") ?? false)}
         {button("แทรกรูปภาพ", ImageSquare, () => fileRef.current?.click())}
-        {uploading && <span className="self-center px-2 text-xs text-ink-2">กำลังอัปโหลดรูป...</span>}
+        {uploading && <span role="status" className="px-2 text-sm text-ink-2">กำลังอัปโหลดรูป...</span>}
       </div>
       <EditorContent editor={editor} />
       <input
