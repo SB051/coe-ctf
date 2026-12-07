@@ -12,9 +12,9 @@ const links = [
 
 export function PublicShell({ user, children }: { user: SessionUser | null; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="group flex min-h-dvh flex-col">
       <header className="border-b border-line bg-paper">
-        <div className="mx-auto flex h-17 max-w-7xl items-center gap-3 px-4 md:gap-6 md:px-10">
+        <div className="mx-auto flex h-17 max-w-7xl items-center gap-3 px-4 md:gap-6 md:px-10 group-has-[[data-wide]]:max-w-[120rem] group-has-[[data-wide]]:xl:px-16">
           <Wordmark />
           <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
@@ -53,7 +53,7 @@ export function PublicShell({ user, children }: { user: SessionUser | null; chil
         {children}
       </main>
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-6 text-label text-ink-2 md:px-10">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-6 text-label text-ink-2 md:px-10 group-has-[[data-wide]]:max-w-[120rem] group-has-[[data-wide]]:xl:px-16">
           <p>CoE CTF ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยสงขลานครินทร์</p>
           <p>แพลตฟอร์มฝึกและแข่งขันความปลอดภัยไซเบอร์</p>
         </div>

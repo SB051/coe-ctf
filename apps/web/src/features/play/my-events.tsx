@@ -8,11 +8,11 @@ import { cn } from "@/lib/cn";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { Countdown } from "./countdown";
 import { eventStatus, typeLabel } from "./lib";
+import type { EventListItem } from "./types";
 
-/** Player dashboard: my events that are not over, with my score and rank (same ranking as the scoreboard). */
-export async function MyEvents({ userId }: { userId: string }) {
+/** Player dashboard: my events (pass the joined, not-ended ones), with my score and rank (same ranking as the scoreboard). */
+export async function MyEvents({ userId, events }: { userId: string; events: EventListItem[] }) {
   const { api } = await serverApi();
-  const events = ((await api.events.get()).data ?? []).filter((e) => e.joined && !e.phase.ended);
   const rows = await Promise.all(
     events.map(async (e) => {
       const sb = e.phase.started ? (await api.events({ id: e.id }).scoreboard.get()).data : null;

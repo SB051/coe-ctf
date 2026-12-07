@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { CategoryLabel } from "@/components/ui/category";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Countdown } from "@/features/play/countdown";
@@ -10,7 +11,7 @@ import { JoinForm } from "@/features/play/join-form";
 import { eventStatus, typeLabel } from "@/features/play/lib";
 import { TeamLobby } from "@/features/play/team-lobby";
 import { serverApi } from "@/lib/api-server";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "การแข่งขัน" };
 
@@ -22,6 +23,9 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const s = eventStatus(e.phase);
   const canChangeTeam = e.joined && e.phase.registrationOpen && !e.phase.started;
   const needsTeam = e.type === "team" && !e.myTeamId;
+  // The board (already playable here) is the only response carrying categories and my rank; skip it when the gate would refuse.
+  const board = e.phase.started && ((e.joined && !needsTeam) || e.isAdmin) ? (await api.events({ id }).board.get()).data : null;
+  const standing = board?.team ?? board?.me;
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,6 +64,19 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
           </div>
+
+          {board && board.categories.length > 0 && (
+            <section aria-labelledby="ev-cats" className="flex flex-col gap-2.5">
+              <h2 id="ev-cats" className="text-lg font-semibold">หมวดโจทย์</h2>
+              <ul className="flex flex-wrap gap-2">
+                {board.categories.map((c) => (
+                  <li key={c} className="inline-flex h-9 items-center rounded-control border border-line bg-surface px-3 text-label">
+                    <CategoryLabel name={c} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {e.description && <p className="max-w-prose text-md leading-[1.8] whitespace-pre-line">{e.description}</p>}
 
@@ -107,6 +124,18 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
               <p role="timer" className="font-display text-4xl leading-tight font-bold tabular-nums">
                 <Countdown startedAt={e.startedAt} endedAt={e.endedAt} />
               </p>
+              {standing && (
+                <dl className="flex gap-8 border-t border-on-accent-2/40 pt-3.5">
+                  <div>
+                    <dt className="text-sm text-on-accent-2">{board?.team ? `ทีม ${board.team.name} · อันดับ` : "อันดับ"}</dt>
+                    <dd className="font-display text-2xl font-bold tabular-nums">{standing.rank}<span className="text-base font-normal text-on-accent-2">/{standing.of}</span></dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm text-on-accent-2">คะแนน</dt>
+                    <dd className="font-display text-2xl font-bold tabular-nums">{formatNumber(standing.score)}</dd>
+                  </div>
+                </dl>
+              )}
               <p className="border-t border-on-accent-2/40 pt-3.5 text-sm text-on-accent-2">จบ {formatDateTime(e.endedAt)}</p>
             </section>
           )}

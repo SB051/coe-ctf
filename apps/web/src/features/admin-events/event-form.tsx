@@ -120,7 +120,8 @@ export function EventForm({ event, readOnly, now }: { event?: EventRow; readOnly
           <Panel title="ช่วงเวลา" description="เวลาประเทศไทย (UTC+7)">
             <div className="flex flex-col">
               {windows.map((w, i) => (
-                <fieldset key={w.title} className={cn("grid gap-x-5 gap-y-4 md:grid-cols-2", i > 0 && "mt-5 border-t border-line pt-5")}>
+                <div key={w.title} className={cn(i > 0 && "mt-5 border-t border-line pt-5")}>
+                <fieldset className="grid gap-x-5 gap-y-4 md:grid-cols-2">
                   <legend className="mb-4 flex flex-col gap-0.5">
                     <span className="font-semibold">{w.title}</span>
                     <span className="text-sm text-ink-2">{w.hint}</span>
@@ -132,6 +133,7 @@ export function EventForm({ event, readOnly, now }: { event?: EventRow; readOnly
                     <Input type="datetime-local" name={w.end} defaultValue={toInput(dates[w.end])} className="tabular-nums" />
                   </FormField>
                 </fieldset>
+                </div>
               ))}
             </div>
           </Panel>

@@ -1,10 +1,11 @@
-import { ArrowLeft, CaretDown, CheckCircle, Circle, DownloadSimple, LinkSimple, List, Lock, PencilSimple, PlayCircle } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, CheckCircle, Circle, DownloadSimple, LinkSimple, Lock, PencilSimple, PlayCircle } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Note } from "@/components/ui/note";
 import { AnswerForm, HintButton, PageNav, SavePosition } from "@/features/learn/actions";
+import { ContentsDrawer } from "@/features/learn/contents-drawer";
 import { richContentClass } from "@/features/learn/rich-content";
 import { Meter, percent } from "@/features/learn/ui";
 import { serverApi } from "@/lib/api-server";
@@ -36,7 +37,7 @@ const kb = (bytes: number) => `${(bytes / 1024).toLocaleString("th-TH", { maximu
 
 type Outline = Awaited<ReturnType<typeof load>>["outline"];
 
-/** Course name, progress and the page list; shown as a side column on desktop and inside a disclosure on phones. */
+/** Course name, progress and the page list; shown as a side column on desktop and in a drawer on phones. */
 function Contents({ courseId, courseName, outline, current, progress }: { courseId: string; courseName: string; outline: Outline; current: number; progress: { completed: number; count: number; earned: number; total: number } }) {
   return (
     <div className="flex flex-col gap-1">
@@ -104,17 +105,7 @@ export default async function CoursePlayerPage({ params }: Props) {
       <aside className="hidden w-[300px] shrink-0 self-start border-r border-line pr-6 lg:sticky lg:top-24 lg:block">{contents}</aside>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <details className="group rounded-control border border-line bg-surface lg:hidden">
-          <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2.5 px-3.5 py-2 [&::-webkit-details-marker]:hidden">
-            <List size={20} aria-hidden className="shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs text-ink-2">สารบัญ · {course.name}</span>
-              <span className="block truncate font-semibold">{content.header}</span>
-            </span>
-            <CaretDown size={18} aria-hidden className="shrink-0 transition-transform duration-120 ease-snap group-open:rotate-180" />
-          </summary>
-          <div className="border-t border-line px-3 pt-1 pb-3">{contents}</div>
-        </details>
+        <ContentsDrawer courseName={course.name} pageTitle={content.header}>{contents}</ContentsDrawer>
 
         <article className="flex max-w-[760px] min-w-0 flex-col gap-5 text-prose">
           <div className="flex flex-wrap items-center gap-2 text-label leading-normal text-ink-2">

@@ -2,17 +2,18 @@ import { CaretRight, Plus } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
 import { Badge, ButtonLink, EmptyState, Note, Panel, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
-import { typeLabel } from "@/features/admin-events/utils";
+import { eventPhase, typeLabel } from "@/features/admin-events/utils";
+import { eventStatus } from "@/features/play/lib";
 import { serverApi } from "@/lib/api-server";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 const today = new Intl.DateTimeFormat("th-TH", { dateStyle: "full", timeZone: "Asia/Bangkok" });
 
-function phase(e: { status: string; startedAt: Date | string; endedAt: Date | string }, now: number) {
+// Same badge as the events list (adds "เปิดรับสมัคร").
+function statusBadge(e: Parameters<typeof eventPhase>[0] & { status: string }, now: number) {
   if (e.status !== "active") return <Badge>ปิดใช้งาน</Badge>;
-  if (now < new Date(e.startedAt).getTime()) return <Badge>ยังไม่เริ่ม</Badge>;
-  if (now < new Date(e.endedAt).getTime()) return <Badge tone="strong">กำลังแข่ง</Badge>;
-  return <Badge>จบแล้ว</Badge>;
+  const st = eventStatus(eventPhase(e, now));
+  return <Badge tone={st.tone}>{st.label}</Badge>;
 }
 
 export default async function AdminHome() {
@@ -88,8 +89,10 @@ export default async function AdminHome() {
                     <Td className="font-semibold break-words">{e.name}</Td>
                     <Td className="hidden whitespace-nowrap text-ink-2 md:table-cell">{formatDateTime(e.startedAt)}</Td>
                     <Td className="hidden md:table-cell">{typeLabel[e.type]}</Td>
-                    <Td numeric className="hidden sm:table-cell">{formatNumber(e._count.roles)}</Td>
-                    <Td>{phase(e, now.getTime())}</Td>
+                    <Td numeric className="hidden sm:table-cell whitespace-nowrap">
+                      {e.type === "team" ? `${formatNumber(e._count.teams)} ทีม` : `${formatNumber(e._count.roles)} คน`}
+                    </Td>
+                    <Td>{statusBadge(e, now.getTime())}</Td>
                     <Td>
                       <Link
                         href={`/admin/events/${e.id}/challenges`}
