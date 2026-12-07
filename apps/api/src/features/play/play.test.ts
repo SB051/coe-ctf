@@ -458,3 +458,134 @@ describe("files (T-53)", () => {
     expect((await call("GET", `/challenge-files/${file.id}/download?eventId=${ev.event.id}`, p.cookie)).status).toBe(404);
   });
 });
+
+describe("scoreboard extras (solvedCount, lastSolvedAt, firstBloods)", () => {
+  test("solvedCount and lastSolvedAt count correct solves only, same on player and public boards", async () => {
+    const ev = await makeEvent();
+    const [p1, p2] = [await joined(ev), await joined(ev)];
+    await call("POST", `/events/${ev.event.id}/challenges/${ev.ec.id}/hint`, p1.cookie);
+    await submit(ev, p1.cookie, "wrong");
+    await submit(ev, p1.cookie, "CoE{h3llo}");
+    const solve = (await rows(ev.ec.id)).find((r) => r.status === "first_blood")!;
+    const sb = (await call("GET", `/events/${ev.event.id}/scoreboard`, p1.cookie)).body;
+    const me = sb.individuals.find((i: { id: string }) => i.id === p1.id);
+    expect(me).toMatchObject({ solvedCount: 1, lastSolvedAt: solve.createdAt.toISOString() });
+    expect(sb.individuals.find((i: { id: string }) => i.id === p2.id)).toMatchObject({ solvedCount: 0, lastSolvedAt: null });
+    await call("POST", `/events/${ev.event.id}/challenges/${ev.ec.id}/hint`, p2.cookie); // hint row is not a solve
+    const pub = (await call("GET", `/public/events/${ev.event.id}/scoreboard`)).body;
+    expect(pub.individuals.find((i: { id: string }) => i.id === p2.id)).toMatchObject({ solvedCount: 0, lastSolvedAt: null });
+  });
+  test("team rows count the team's solves", async () => {
+    const ev = await makeEvent("team", { run: [30, 90] });
+    const p = await joined(ev);
+    const team = (await call("POST", `/events/${ev.event.id}/teams`, p.cookie, { name: "Solvers" })).body.id as string;
+    await prisma.event.update({ where: { id: ev.event.id }, data: { startedAt: new Date(Date.now() - MIN) } });
+    await submit(ev, p.cookie, "CoE{h3llo}");
+    const sb = (await call("GET", `/events/${ev.event.id}/scoreboard`, p.cookie)).body;
+    expect(sb.teams.find((t: { id: string }) => t.id === team).solvedCount).toBe(1);
+    expect(sb.teams.find((t: { id: string }) => t.id === team).lastSolvedAt).not.toBeNull();
+  });
+  test("public firstBloods: newest first, published challenges only, team names, no answers or hints", async () => {
+    const ev = await makeEvent("team", { run: [30, 90] });
+    const [a, b] = [await joined(ev), await joined(ev)];
+    const alpha = (await call("POST", `/events/${ev.event.id}/teams`, a.cookie, { name: "Alpha" })).body.id as string;
+    const beta = (await call("POST", `/events/${ev.event.id}/teams`, b.cookie, { name: "Beta" })).body.id as string;
+    const cat = await prisma.category.create({ data: { name: `cat${tag()}` } });
+    const c2 = await prisma.challenge.create({ data: { name: `C2 ${ev.code}`, answer: "x", categoryId: cat.id } });
+    const ec2 = await prisma.eventChallenge.create({ data: { eventId: ev.event.id, challengeId: c2.id } });
+    const c3 = await prisma.challenge.create({ data: { name: `Hidden ${ev.code}`, answer: "y" } });
+    const ec3 = await prisma.eventChallenge.create({ data: { eventId: ev.event.id, challengeId: c3.id, status: "deleted" } });
+    const fb = { type: "answer" as const, status: "first_blood" as const, score: 1, eventId: ev.event.id };
+    await prisma.scoreTransaction.create({ data: { ...fb, eventChallengeId: ev.ec.id, userId: a.id, teamId: alpha, createdAt: new Date("2026-01-01T09:00:00Z") } });
+    await prisma.scoreTransaction.create({ data: { ...fb, eventChallengeId: ec2.id, userId: b.id, teamId: beta, createdAt: new Date("2026-01-01T10:00:00Z") } });
+    await prisma.scoreTransaction.create({ data: { ...fb, eventChallengeId: ec3.id, userId: b.id, teamId: beta, createdAt: new Date("2026-01-01T11:00:00Z") } });
+    const pub = await call("GET", `/public/events/${ev.event.id}/scoreboard`);
+    expect(pub.status).toBe(200);
+    expect(pub.body.firstBloods).toEqual([
+      { challengeName: c2.name, category: cat.name, holderName: "Beta", at: "2026-01-01T10:00:00.000Z" },
+      { challengeName: ev.challenge.name, category: null, holderName: "Alpha", at: "2026-01-01T09:00:00.000Z" },
+    ]);
+    const text = JSON.stringify(pub.body);
+    for (const secret of ["h3llo", "look at headers", "Hidden", '"code"', "@test.local"]) expect(text).not.toContain(secret);
+    // the signed-in board does not gain the feed (public projector only)
+    expect((await call("GET", `/events/${ev.event.id}/scoreboard`, a.cookie)).body.firstBloods).toBeUndefined();
+  });
+  test("solo firstBloods drop a competitor who was removed from the event", async () => {
+    const ev = await makeEvent();
+    const p = await joined(ev);
+    expect((await submit(ev, p.cookie, "CoE{h3llo}")).body.result).toBe("first_blood");
+    const feed = async () => (await call("GET", `/public/events/${ev.event.id}/scoreboard`)).body.firstBloods;
+    expect(await feed()).toHaveLength(1);
+    await prisma.eventRole.updateMany({ where: { eventId: ev.event.id, userId: p.id }, data: { status: "deleted" } });
+    expect(await feed()).toEqual([]);
+  });
+});
+
+describe("public event list extras (teamCount, challengeCount, leader)", () => {
+  const find = async (id: string) => ((await call("GET", "/public/events")).body as any[]).find((e) => e.id === id);
+  test("solo: entrants, published challenges, leader = rank 1 of the scoreboard; null before anyone scores", async () => {
+    const ev = await makeEvent();
+    const [p1, p2] = [await joined(ev), await joined(ev)];
+    const c2 = await prisma.challenge.create({ data: { name: `C2 ${ev.code}`, answer: "x" } });
+    await prisma.eventChallenge.create({ data: { eventId: ev.event.id, challengeId: c2.id, status: "deleted" } });
+    expect(await find(ev.event.id)).toMatchObject({ teamCount: 2, challengeCount: 1, leader: null });
+    await submit(ev, p2.cookie, "CoE{h3llo}");
+    await submit(ev, p1.cookie, "CoE{h3llo}");
+    const sb = (await call("GET", `/public/events/${ev.event.id}/scoreboard`)).body;
+    expect((await find(ev.event.id)).leader).toEqual({ name: sb.individuals[0].name, score: 250 });
+    expect(sb.individuals[0].id).toBe(p2.id);
+  });
+  test("team: counts active teams and leader is a team", async () => {
+    const ev = await makeEvent("team", { run: [30, 90] });
+    const [a, b] = [await joined(ev), await joined(ev)];
+    const alpha = (await call("POST", `/events/${ev.event.id}/teams`, a.cookie, { name: "Alpha" })).body.id as string;
+    await call("POST", `/events/${ev.event.id}/teams`, b.cookie, { name: "Beta" });
+    await prisma.event.update({ where: { id: ev.event.id }, data: { startedAt: new Date(Date.now() - MIN) } });
+    await submit(ev, b.cookie, "CoE{h3llo}");
+    expect(await find(ev.event.id)).toMatchObject({ teamCount: 2, challengeCount: 1, leader: { name: "Beta", score: 250 } });
+    await prisma.team.update({ where: { id: alpha }, data: { status: "deleted" } });
+    expect((await find(ev.event.id)).teamCount).toBe(1);
+  });
+});
+
+describe("join by code", () => {
+  const byCode = (cookie: string, code: string) => call("POST", "/events/join-by-code", cookie, { code });
+  test("signed-out is 401; exact code joins and returns the event id; idempotent", async () => {
+    const ev = await makeEvent();
+    expect((await byCode("", ev.code)).status).toBe(401);
+    const u = await signUp();
+    expect((await byCode(u.cookie, ev.code.toLowerCase())).body.error.code).toBe("CODE_MISMATCH");
+    expect((await byCode(u.cookie, "")).status).toBe(422);
+    const ok = await byCode(u.cookie, ev.code);
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ eventId: ev.event.id, joined: true });
+    expect((await byCode(u.cookie, ev.code)).status).toBe(200);
+    expect(await prisma.eventRole.count({ where: { eventId: ev.event.id, userId: u.id } })).toBe(1);
+  });
+  test("unknown, closed, unpublished and deleted events all give the same error (code existence not revealed)", async () => {
+    const closed = await makeEvent("solo", { register: [-60, -1] });
+    const hidden = await makeEvent("solo", { publish: [10, 120] });
+    const deleted = await makeEvent();
+    await prisma.event.update({ where: { id: deleted.event.id }, data: { status: "deleted" } });
+    const u = await signUp();
+    const unknown = await byCode(u.cookie, `nope${tag()}`);
+    expect(unknown.status).toBe(400);
+    for (const e of [closed, hidden, deleted]) expect(await byCode(u.cookie, e.code)).toMatchObject({ status: 400, body: unknown.body });
+    expect(await prisma.eventRole.count({ where: { userId: u.id } })).toBe(0);
+    expect((await byCode(await admin(), closed.code)).body.eventId).toBe(closed.event.id); // admin bypass, as on /events/:id/join
+  });
+  test("contributors still cannot compete; attempts are rate limited per user", async () => {
+    const ev = await makeEvent();
+    const staff = await signUp();
+    await prisma.eventRole.create({ data: { eventId: ev.event.id, userId: staff.id, role: "contributor" } });
+    expect((await byCode(staff.cookie, ev.code)).body.error.code).toBe("CONTRIBUTOR_CANNOT_COMPETE");
+    const u = await signUp();
+    for (let i = 0; i < SUBMIT_LIMIT.max; i++) expect((await byCode(u.cookie, `guess${i}`)).status).toBe(400);
+    expect((await byCode(u.cookie, ev.code)).status).toBe(429);
+    // the older /events/:id/join shares the same per-user budget, so it is no way around the limit
+    expect((await call("POST", `/events/${ev.event.id}/join`, u.cookie, { code: ev.code })).status).toBe(429);
+    const v = await signUp();
+    for (let i = 0; i < SUBMIT_LIMIT.max; i++) expect((await call("POST", `/events/${ev.event.id}/join`, v.cookie, { code: `guess${i}` })).status).toBe(400);
+    expect((await byCode(v.cookie, ev.code)).status).toBe(429);
+  });
+});

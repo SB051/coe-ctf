@@ -7,7 +7,7 @@ import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
 import { Countdown } from "@/features/play/countdown";
 import { eventStatus, typeLabel } from "@/features/play/lib";
 import { serverApi } from "@/lib/api-server";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 const features = [
   { icon: UsersThree, title: "แข่งแบบเดี่ยวหรือทีม", text: "ผู้จัดเลือกได้ต่องาน ทีมละหลายคน คะแนนรวมเป็นของทีม" },
@@ -17,7 +17,14 @@ const features = [
 
 export default async function LandingPage() {
   const { api } = await serverApi();
-  const all = (await api.public.events.get()).data ?? [];
+  // Courses are optional on this page: any failure just hides the section.
+  const [all, courses] = await Promise.all([
+    api.public.events.get().then((r) => r.data ?? []),
+    api.public.courses
+      .get()
+      .then((r) => r.data ?? [])
+      .catch(() => []),
+  ]);
   const events = all.slice(0, 6).map((e) => {
     const p = e.phase;
     // Row action: the scoreboard once play has started, otherwise the event page.
@@ -74,12 +81,22 @@ export default async function LandingPage() {
                 {typeLabel[featured.type]} · {formatDateTime(featured.startedAt)} – {formatDateTime(featured.endedAt)}
               </p>
             </div>
-            <div className="border-t border-on-accent-2 pt-5">
-              <p className="text-sm text-on-accent-2">{featured.phase.running ? "เหลือเวลา" : "เริ่มแข่ง"}</p>
-              <p role={featured.phase.running ? "timer" : undefined} className="font-display text-3xl font-bold tabular-nums">
-                {featured.phase.running ? <Countdown startedAt={featured.startedAt} endedAt={featured.endedAt} /> : formatDateTime(featured.startedAt)}
-              </p>
-            </div>
+            <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-t border-on-accent-2 pt-5">
+              <div className="min-w-0">
+                <dt className="text-sm text-on-accent-2">{featured.phase.running ? "เหลือเวลา" : "เริ่มแข่ง"}</dt>
+                <dd role={featured.phase.running ? "timer" : undefined} className="font-display text-3xl font-bold tabular-nums">
+                  {featured.phase.running ? <Countdown startedAt={featured.startedAt} endedAt={featured.endedAt} /> : formatDateTime(featured.startedAt)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-on-accent-2">{featured.type === "team" ? "ทีม" : "ผู้เข้าแข่ง"}</dt>
+                <dd className="font-display text-3xl font-bold tabular-nums">{formatNumber(featured.teamCount)}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-on-accent-2">โจทย์</dt>
+                <dd className="font-display text-3xl font-bold tabular-nums">{formatNumber(featured.challengeCount)}</dd>
+              </div>
+            </dl>
             <Link
               href={featured.phase.running ? `/scoreboard/${featured.id}` : `/events/${featured.id}`}
               className="inline-flex h-11 items-center gap-2 self-start rounded-control bg-on-accent px-[18px] font-semibold text-deep transition-colors duration-120 ease-snap hover:bg-on-accent-2 focus-visible:outline-on-accent"
@@ -156,23 +173,44 @@ export default async function LandingPage() {
       <section aria-labelledby="features-title" className="pb-18">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <h2 id="features-title" className="font-display text-3xl font-bold">
-            แข่งและเรียนในที่เดียว
+            {courses.length > 0 ? "เรียนระหว่างรอแข่ง" : "แข่งและเรียนในที่เดียว"}
           </h2>
           <Link href="/courses" className="inline-flex h-10 items-center rounded-control px-3.5 text-label font-semibold text-accent hover:bg-raised">
             ดูคอร์สทั้งหมด
           </Link>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {features.map(({ icon: Icon, title, text }) => (
-            <article key={title} className="min-w-0 rounded-panel border border-line bg-surface p-6">
-              <span aria-hidden className="grid size-11 place-items-center rounded-control bg-raised">
-                <Icon size={22} />
-              </span>
-              <h3 className="mt-4 mb-1 text-lg font-semibold">{title}</h3>
-              <p className="leading-[1.7] text-ink-2">{text}</p>
-            </article>
-          ))}
-        </div>
+        {courses.length > 0 ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
+            {courses.map((c) => (
+              <Link
+                key={c.id}
+                href={`/courses/${c.id}`}
+                className="min-w-0 rounded-panel border border-line bg-surface p-6 transition-colors duration-120 ease-snap hover:bg-raised"
+              >
+                <span aria-hidden className="grid size-11 place-items-center rounded-control bg-raised">
+                  <BookOpen size={22} />
+                </span>
+                <h3 className="mt-4 mb-1 text-lg font-semibold">{c.name}</h3>
+                {c.description && <p className="leading-[1.7] text-ink-2">{c.description}</p>}
+                <p className="mt-3 text-label text-ink-2">
+                  {formatNumber(c.pages)} บท{c.level && ` · ${c.level}`}
+                </p>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {features.map(({ icon: Icon, title, text }) => (
+              <article key={title} className="min-w-0 rounded-panel border border-line bg-surface p-6">
+                <span aria-hidden className="grid size-11 place-items-center rounded-control bg-raised">
+                  <Icon size={22} />
+                </span>
+                <h3 className="mt-4 mb-1 text-lg font-semibold">{title}</h3>
+                <p className="leading-[1.7] text-ink-2">{text}</p>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

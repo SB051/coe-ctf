@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { Meter, percent } from "@/features/learn/ui";
+import { JoinForm } from "@/features/play/join-form";
 import { MyEvents } from "@/features/play/my-events";
 import { TeamCard } from "@/features/play/team-card";
 import { serverApi } from "@/lib/api-server";
@@ -59,6 +60,9 @@ export default async function HomePage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
+          <Panel title="เข้าร่วมการแข่งขัน" description="กรอกรหัสเข้าร่วมที่ได้จากผู้จัด">
+            <JoinForm />
+          </Panel>
           <TeamCard events={events} />
           <Panel title="เลเวลคอร์สเรียน">
             {level ? (

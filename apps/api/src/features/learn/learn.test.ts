@@ -144,6 +144,26 @@ describe("catalog and enroll", () => {
   });
 });
 
+describe("public courses", () => {
+  test("anonymous sees active courses only, with public-safe fields and per-course totals", async () => {
+    // make the B course the most enrolled so it lands in the top 6 regardless of seeded data
+    const extra = await prisma.user.findMany({ where: { id: { notIn: [learner.id, other.id] } }, select: { id: true }, take: 50 });
+    await prisma.enrollment.createMany({ data: extra.map((u) => ({ userId: u.id, courseId })) });
+    const res = await get(null, "/public/courses");
+    expect(res.status).toBe(200);
+    const list = (await res.json()) as Record<string, unknown>[];
+    expect(list.length).toBeLessThanOrEqual(6);
+    expect(list.map((c) => c.id)).not.toContain(inactiveCourseId);
+    const b = list.find((c) => c.id === courseId);
+    expect(b).toEqual({
+      id: courseId, name: `${tag} B sql course`, description: "เรียน SQL injection", level: "",
+      typeName: `${tag} type`, pages: 3, totalExp: 80, coverUrl: null,
+    });
+    const text = JSON.stringify(list);
+    for (const leak of ["enrolled", "earnedExp", "ownerId", "abc", "robots.txt", "@test.local"]) expect(text).not.toContain(leak);
+  });
+});
+
 describe("player, progress and EXP", () => {
   test("deleted content is skipped; section HTML is sanitized", async () => {
     const p1 = await (await get(learner, `/courses/${courseId}/pages/1`)).json();

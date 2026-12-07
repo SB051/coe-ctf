@@ -120,6 +120,37 @@ export async function listCourses(userId: string, q: CatalogQuery) {
   );
 }
 
+/**
+ * Public teaser (landing page, no login): same visibility as the catalogue (active courses), the 6
+ * most enrolled then newest. Public-safe fields only; coverUrl is null because /api/course-media
+ * requires a signed-in user.
+ */
+export async function publicCourses() {
+  const courses = await prisma.course.findMany({
+    where: { ...active },
+    orderBy: [{ enrollments: { _count: "desc" } }, { createdAt: "desc" }],
+    take: 6,
+    select: { id: true, name: true, description: true, level: true, type: { select: { name: true } } },
+  });
+  const sums = await prisma.courseContent.groupBy({
+    by: ["courseId"],
+    where: { courseId: { in: courses.map((c) => c.id) }, ...active },
+    _count: { _all: true },
+    _sum: { exp: true },
+  });
+  const byId = new Map(sums.map((s) => [s.courseId, s]));
+  return courses.map((c) => ({
+    id: c.id,
+    name: c.name,
+    description: c.description.length > 200 ? `${c.description.slice(0, 199)}…` : c.description,
+    level: c.level,
+    typeName: c.type.name,
+    pages: byId.get(c.id)?._count._all ?? 0,
+    totalExp: byId.get(c.id)?._sum.exp ?? 0,
+    coverUrl: null,
+  }));
+}
+
 export const listCourseTypes = () =>
   prisma.courseType.findMany({ where: { ...active, courses: { some: active } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
 

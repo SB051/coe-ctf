@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { eventStatus, typeLabel } from "@/features/play/lib";
 import { serverApi } from "@/lib/api-server";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "ตารางคะแนน" };
 
@@ -33,11 +33,26 @@ export default async function PublicScoreboards() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={s.tone}>{s.label}</Badge>
                   <Badge>{typeLabel[e.type]}</Badge>
+                  <span className="text-label text-ink-2 tabular-nums">
+                    {formatNumber(e.teamCount)} {e.type === "team" ? "ทีม" : "คน"} · {formatNumber(e.challengeCount)} โจทย์
+                  </span>
                 </div>
                 <h2 className="font-display text-2xl font-bold">{e.name}</h2>
-                <p className="border-y border-line py-3 text-label text-ink-2">
+                <p className="text-label text-ink-2">
                   แข่ง {formatDateTime(e.startedAt)} ถึง {formatDateTime(e.endedAt)}
                 </p>
+                <div className="flex items-center gap-3 border-y border-line py-3">
+                  {e.leader ? (
+                    <>
+                      <span className="sr-only">ผู้นำ อันดับ 1</span>
+                      <span aria-hidden="true" className="inline-grid size-9 shrink-0 place-items-center rounded-lg bg-accent-fill font-display text-xl font-bold text-on-accent">1</span>
+                      <span className="min-w-0 flex-1 font-semibold break-words">{e.leader.name}</span>
+                      <span className="font-display text-xl font-bold tabular-nums">{formatNumber(e.leader.score)}<span className="sr-only"> คะแนน</span></span>
+                    </>
+                  ) : (
+                    <span className="text-label text-ink-2">ยังไม่มีใครทำคะแนน</span>
+                  )}
+                </div>
                 <ButtonLink href={`/scoreboard/${e.id}`} variant="secondary" size="sm" className="self-start">
                   <ListNumbers size={18} aria-hidden />
                   ดูตารางคะแนน

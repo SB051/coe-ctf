@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { prisma } from "@coe-ctf/db";
 import { app } from "../../app";
-import { eventDateErrors } from "./service";
+import { bangkokDayStart, eventDateErrors } from "./service";
 
 // Integration: needs the slice DB migrated + seeded. Unique names per run, no truncation.
 const url = (p: string) => `http://localhost/api${p}`;
@@ -265,5 +265,59 @@ describe("teams", () => {
     expect(list.total).toBe(2);
     const comps = await (await call("GET", `/admin/events/${ev.id}/competitors`, admin)).json();
     expect(comps.find((c: { userId: string }) => c.userId === p1.id).team.name).toBe("Alpha 2");
+  });
+});
+
+describe("event detail counts", () => {
+  test("GET /admin/events/:id carries tab counts (active rows only); competitors cannot read it", async () => {
+    const ev = await newEvent({ type: "team" });
+    await call("POST", `/admin/events/${ev.id}/challenges`, admin, { items: [{ challengeId: challengeA, ...scores }] });
+    const team = await (await call("POST", "/admin/teams", admin, { eventId: ev.id, name: "Counted" })).json();
+    await call("POST", "/admin/teams", admin, { eventId: ev.id, name: "Gone" }).then(async (r) => call("DELETE", `/admin/teams/${(await r.json()).id}`, admin));
+    await call("POST", `/admin/teams/${team.id}/members`, admin, { userId: p1.id });
+    await call("POST", `/admin/events/${ev.id}/roles`, admin, { userId: p2.id, role: "contributor" });
+    const res = await call("GET", `/admin/events/${ev.id}`, admin);
+    expect(res.status).toBe(200);
+    expect((await res.json())._count).toEqual({ eventChallenges: 1, teams: 1, roles: 2, competitors: 1 });
+    expect((await call("GET", `/admin/events/${ev.id}`, p1.cookie)).status).toBe(403);
+    expect((await call("GET", `/admin/events/${ev.id}`)).status).toBe(401);
+  });
+});
+
+describe("dashboard", () => {
+  test("Bangkok day starts at 17:00 UTC the day before", () => {
+    expect(bangkokDayStart(new Date("2027-01-10T16:59:00Z")).toISOString()).toBe("2027-01-09T17:00:00.000Z");
+    expect(bangkokDayStart(new Date("2027-01-10T17:00:00Z")).toISOString()).toBe("2027-01-10T17:00:00.000Z");
+  });
+
+  test("admin-only; counts today's submissions, hourly buckets and recent solves without answers or emails", async () => {
+    expect((await call("GET", "/admin/dashboard")).status).toBe(401);
+    expect((await call("GET", "/admin/dashboard", p1.cookie)).status).toBe(403);
+
+    const before = await (await call("GET", "/admin/dashboard", admin)).json();
+    const ev = await newEvent();
+    const [ec] = await (await call("POST", `/admin/events/${ev.id}/challenges`, admin, { items: [{ challengeId: challengeA, ...scores }] })).json();
+    const row = { type: "answer" as const, eventId: ev.id, eventChallengeId: ec.id, userId: p2.id };
+    await prisma.scoreTransaction.create({ data: { ...row, status: "fail", score: -5, answer: "nope" } });
+    await prisma.scoreTransaction.create({ data: { ...row, status: "first_blood", score: 150, answer: "CoE{h3llo}" } });
+    await prisma.scoreTransaction.create({ data: { ...row, type: "hint", status: "hint", score: -20 } });
+
+    const res = await call("GET", "/admin/dashboard", admin);
+    expect(res.status).toBe(200);
+    const d = await res.json();
+    expect(d.submissionsToday - before.submissionsToday).toBeGreaterThanOrEqual(2);
+    expect(d.correctToday - before.correctToday).toBeGreaterThanOrEqual(1);
+    expect(d.newUsersThisWeek).toBeGreaterThanOrEqual(2);
+    expect(typeof d.activeLearnersThisWeek).toBe("number");
+    expect(d.submissionsPerHour).toHaveLength(24);
+    const last = d.submissionsPerHour[23];
+    expect(last.total).toBeGreaterThanOrEqual(2);
+    expect(last.correct).toBeGreaterThanOrEqual(1);
+    const fb = d.recentActivity.find((a: { kind: string; subject: string }) => a.kind === "first_blood" && a.subject === `${tag} A`);
+    expect(fb).toMatchObject({ actorName: `${tag}p2` });
+    expect(d.recentActivity.length).toBeLessThanOrEqual(10);
+    const text = JSON.stringify(d);
+    expect(text).not.toContain("CoE{h3llo}");
+    expect(text).not.toContain("@test.local");
   });
 });

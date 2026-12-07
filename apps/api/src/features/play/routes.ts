@@ -25,6 +25,10 @@ export const playRoutes = new Elysia({ name: "feature:play" })
     params: eventParams,
     body: t.Object({ code: t.String({ maxLength: 256 }) }),
   })
+  .post("/events/join-by-code", ({ user, body }) => play.joinEventByCode(user, body.code), {
+    auth: true,
+    body: t.Object({ code: t.String({ minLength: 1, maxLength: 256 }) }),
+  })
   .post("/events/:id/teams", ({ user, params, body }) => play.createTeam(user, params.id, body.name.trim()), {
     auth: true,
     params: eventParams,

@@ -132,7 +132,17 @@ export async function getEvent(user: User, eventId: string) {
   };
 }
 
+const joinRateLimit = (user: User) => {
+  // Code guessing: one attempt budget per user shared by both join routes (same window as flag submits).
+  if (rateLimited(`join:${user.id}`)) throw new ApiError(429, "RATE_LIMITED", "ลองรหัสถี่เกินไป รอสักครู่แล้วลองใหม่");
+};
+
 export async function joinEvent(user: User, eventId: string, code: string) {
+  joinRateLimit(user);
+  return joinChecked(user, eventId, code);
+}
+
+async function joinChecked(user: User, eventId: string, code: string) {
   const event = await loadEvent(eventId);
   const phase = phaseOf(event);
   if (!isAdmin(user)) {
@@ -147,6 +157,22 @@ export async function joinEvent(user: User, eventId: string, code: string) {
     if (!isUniqueViolation(e)) throw e; // B-01: joining twice is a no-op
   }
   return { joined: true };
+}
+
+const codeNotFound = () => new ApiError(400, "CODE_MISMATCH", "ไม่พบการแข่งขันที่เปิดรับสมัครด้วยรหัสนี้ ตรวจสอบกับผู้จัดงาน");
+
+/**
+ * Join with only the code. Every non-joinable case (no such code, deleted, unpublished, registration closed)
+ * gives the same error so the code's existence is never revealed. Then the exact same join as POST /events/:id/join.
+ */
+export async function joinEventByCode(user: User, code: string) {
+  joinRateLimit(user);
+  const event = await prisma.event.findUnique({ where: { code } }); // exact, case-sensitive like joinEvent (R-06)
+  if (!event || event.status !== "active") throw codeNotFound();
+  const phase = phaseOf(event);
+  if (!isAdmin(user) && (!phase.published || !phase.registrationOpen)) throw codeNotFound();
+  await joinChecked(user, event.id, code);
+  return { eventId: event.id, joined: true };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -230,20 +256,40 @@ export async function leaveTeam(user: User, eventId: string, teamId: string) {
 // Scoring: the ONE ranking function (board header, scoreboard, dashboard, public scoreboard)
 // ---------------------------------------------------------------------------------------------
 
-export type Standing = { id: string; name: string; teamId: string | null; teamName: string | null; score: number; reachedAt: Date | null; rank: number };
+export type Standing = {
+  id: string;
+  name: string;
+  teamId: string | null;
+  teamName: string | null;
+  score: number;
+  reachedAt: Date | null;
+  solvedCount: number;
+  lastSolvedAt: Date | null;
+  rank: number;
+};
 
 /**
  * Score = SUM of ledger rows for active event challenges, excluding admins (B-19).
  * Tie-break: earliest time the current score was reached (last row with a non-zero score), never-scored last.
  * Rank = row position (1,2,3...), as on the legacy dashboard.
  * Teams: active teams of the event. Individuals: joined non-admin users (team events: members of active teams).
+ * solvedCount / lastSolvedAt: correct solves only (first_blood, success), never hint or fail rows.
  */
 export async function standings(eventId: string): Promise<{ teams: Standing[]; individuals: Standing[] }> {
   const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { type: true } });
-  type Row = { id: string; name: string; team_id: string | null; team_name: string | null; score: number; reached_at: Date | null };
+  type Row = {
+    id: string;
+    name: string;
+    team_id: string | null;
+    team_name: string | null;
+    score: number;
+    reached_at: Date | null;
+    solved_count: number;
+    last_solved_at: Date | null;
+  };
   const ledger = `
     WITH ledger AS (
-      SELECT st.score, st.created_at, st.user_id, st.team_id
+      SELECT st.score, st.created_at, st.user_id, st.team_id, st.status IN ('first_blood', 'success') AS solve
       FROM score_transactions st
       JOIN event_challenges ec ON ec.id = st.event_challenge_id AND ec.status = 'active'
       JOIN users u ON u.id = st.user_id AND NOT ('admin'::"UserRole" = ANY(u.roles))
@@ -254,7 +300,9 @@ export async function standings(eventId: string): Promise<{ teams: Standing[]; i
     `${ledger}
      SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.username, 'ผู้เล่น') AS name, t.id AS team_id, t.name AS team_name,
             COALESCE((SELECT SUM(l.score) FROM ledger l WHERE l.user_id = u.id), 0)::int AS score,
-            (SELECT MAX(l.created_at) FROM ledger l WHERE l.user_id = u.id AND l.score <> 0) AS reached_at
+            (SELECT MAX(l.created_at) FROM ledger l WHERE l.user_id = u.id AND l.score <> 0) AS reached_at,
+            (SELECT COUNT(*) FROM ledger l WHERE l.user_id = u.id AND l.solve)::int AS solved_count,
+            (SELECT MAX(l.created_at) FROM ledger l WHERE l.user_id = u.id AND l.solve) AS last_solved_at
      FROM event_roles er
      JOIN users u ON u.id = er.user_id AND u.status = 'active' AND NOT ('admin'::"UserRole" = ANY(u.roles))
      LEFT JOIN team_members tm ON tm.event_id = er.event_id AND tm.user_id = u.id
@@ -270,14 +318,26 @@ export async function standings(eventId: string): Promise<{ teams: Standing[]; i
           `${ledger}
            SELECT t.id, t.name, t.id AS team_id, t.name AS team_name,
                   COALESCE((SELECT SUM(l.score) FROM ledger l WHERE l.team_id = t.id), 0)::int AS score,
-                  (SELECT MAX(l.created_at) FROM ledger l WHERE l.team_id = t.id AND l.score <> 0) AS reached_at
+                  (SELECT MAX(l.created_at) FROM ledger l WHERE l.team_id = t.id AND l.score <> 0) AS reached_at,
+                  (SELECT COUNT(*) FROM ledger l WHERE l.team_id = t.id AND l.solve)::int AS solved_count,
+                  (SELECT MAX(l.created_at) FROM ledger l WHERE l.team_id = t.id AND l.solve) AS last_solved_at
            FROM teams t WHERE t.event_id = $1::uuid AND t.status = 'active'
            ${order}`,
           eventId,
         )
       : [];
   const ranked = (rows: Row[]): Standing[] =>
-    rows.map((r, i) => ({ id: r.id, name: r.name, teamId: r.team_id, teamName: r.team_name, score: r.score, reachedAt: r.reached_at, rank: i + 1 }));
+    rows.map((r, i) => ({
+      id: r.id,
+      name: r.name,
+      teamId: r.team_id,
+      teamName: r.team_name,
+      score: r.score,
+      reachedAt: r.reached_at,
+      solvedCount: r.solved_count,
+      lastSolvedAt: r.last_solved_at,
+      rank: i + 1,
+    }));
   return { teams: ranked(teams), individuals: ranked(individuals) };
 }
 
@@ -291,15 +351,95 @@ export async function scoreboard(user: User, eventId: string) {
 /** Events anyone may see: active and inside the publish window (B-28, T-39). */
 const publishedWhere = (now = new Date()) => ({ ...active, publishStartedAt: { lte: now }, publishEndedAt: { gte: now } });
 
+/**
+ * Published events with entrant count, published challenge count and current leader.
+ * Fixed cost: 3 queries whatever the number of events (events, challenge groupBy, one leaders query).
+ * The leaders query mirrors standings() (same filters, same ORDER BY) for many events at once.
+ */
 export async function publicEvents() {
   const events = await prisma.event.findMany({ where: publishedWhere(), orderBy: { startedAt: "desc" } });
-  return events.map((e) => ({ ...eventPublic(e), phase: phaseOf(e) }));
+  const ids = events.map((e) => e.id);
+  type Lead = { event_id: string; name: string; score: number; reached_at: Date | null; entrants: number };
+  const [challenges, leads] = await Promise.all([
+    prisma.eventChallenge.groupBy({ by: ["eventId"], where: { eventId: { in: ids }, ...active, challenge: active }, _count: true }),
+    prisma.$queryRawUnsafe<Lead[]>(
+      `WITH ledger AS (
+         SELECT st.event_id, st.score, st.created_at, st.user_id, st.team_id
+         FROM score_transactions st
+         JOIN event_challenges ec ON ec.id = st.event_challenge_id AND ec.status = 'active'
+         JOIN users u ON u.id = st.user_id AND NOT ('admin'::"UserRole" = ANY(u.roles))
+         WHERE st.event_id = ANY($1::uuid[])
+       ), entrants AS (
+         SELECT t.event_id, t.id, t.name, true AS team
+         FROM teams t JOIN events e ON e.id = t.event_id AND e.type = 'team'
+         WHERE t.event_id = ANY($1::uuid[]) AND t.status = 'active'
+         UNION ALL
+         SELECT er.event_id, u.id, COALESCE(NULLIF(u.display_name, ''), u.username, 'ผู้เล่น'), false
+         FROM event_roles er
+         JOIN events e ON e.id = er.event_id AND e.type = 'solo'
+         JOIN users u ON u.id = er.user_id AND u.status = 'active' AND NOT ('admin'::"UserRole" = ANY(u.roles))
+         WHERE er.event_id = ANY($1::uuid[]) AND er.status = 'active' AND er.role = 'competitor'
+       ), scored AS (
+         SELECT en.event_id, en.name, COALESCE(SUM(l.score), 0)::int AS score, MAX(l.created_at) FILTER (WHERE l.score <> 0) AS reached_at
+         FROM entrants en
+         LEFT JOIN ledger l ON l.event_id = en.event_id AND (CASE WHEN en.team THEN l.team_id ELSE l.user_id END) = en.id
+         GROUP BY en.event_id, en.id, en.name
+       )
+       SELECT DISTINCT ON (event_id) event_id, name, score, reached_at, (COUNT(*) OVER (PARTITION BY event_id))::int AS entrants
+       FROM scored
+       ORDER BY event_id, score DESC, reached_at ASC NULLS LAST, name ASC`,
+      ids,
+    ),
+  ]);
+  const challengeCount = new Map(challenges.map((c) => [c.eventId, c._count]));
+  const lead = new Map(leads.map((l) => [l.event_id, l]));
+  return events.map((e) => {
+    const l = lead.get(e.id);
+    return {
+      ...eventPublic(e),
+      phase: phaseOf(e),
+      teamCount: l?.entrants ?? 0,
+      challengeCount: challengeCount.get(e.id) ?? 0,
+      leader: l && l.reached_at ? { name: l.name, score: l.score } : null, // nobody has scored yet -> no leader
+    };
+  });
 }
 
 export async function publicScoreboard(eventId: string) {
   const event = await prisma.event.findFirst({ where: { id: eventId, ...publishedWhere() } });
   if (!event) throw notFound("การแข่งขัน");
-  return { event: { ...eventPublic(event), phase: phaseOf(event) }, ...(await standings(eventId)) };
+  const team = event.type === "team";
+  const [table, bloods] = await Promise.all([
+    standings(eventId),
+    // Holder must be someone the board shows: active team (team events) / active player, never an admin.
+    prisma.scoreTransaction.findMany({
+      where: {
+        eventId,
+        status: "first_blood",
+        eventChallenge: { ...active, challenge: active },
+        user: { NOT: { roles: { has: "admin" } }, ...(team ? {} : { status: "active", eventRoles: { some: { eventId, role: "competitor", status: "active" } } }) },
+        ...(team ? { team: { status: "active" } } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: {
+        createdAt: true,
+        team: { select: { name: true } },
+        user: { select: { name: true, username: true } },
+        eventChallenge: { select: { challenge: { select: { name: true, category: { select: { name: true } } } } } },
+      },
+    }),
+  ]);
+  return {
+    event: { ...eventPublic(event), phase: phaseOf(event) },
+    ...table,
+    firstBloods: bloods.map((b) => ({
+      challengeName: b.eventChallenge.challenge.name,
+      category: b.eventChallenge.challenge.category?.name ?? null,
+      holderName: team ? b.team!.name : displayName(b.user),
+      at: b.createdAt,
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

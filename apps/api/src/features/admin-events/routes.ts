@@ -39,6 +39,7 @@ const scores = {
 /** Admin side of events (spec play-and-events section 9). Read routes also open to the event's contributors. */
 export const adminEventsRoutes = new Elysia({ name: "feature:admin-events" })
   .use(authPlugin)
+  .get("/admin/dashboard", () => s.dashboard(), admin)
   .group("/admin/events", (g) =>
     g
       .get("/", ({ user, query }) => s.listEvents(user, { ...query, ...pg(query) }), {
@@ -47,7 +48,7 @@ export const adminEventsRoutes = new Elysia({ name: "feature:admin-events" })
       })
       .post("/", ({ user, body }) => s.createEvent(user, body), { ...admin, body: eventBody })
       .get("/users", ({ query }) => s.searchUsers(query.q), { ...admin, query: t.Object({ q: t.String({ minLength: 1, maxLength: 100 }) }) })
-      .get("/:id", ({ user, params }) => s.requireEventAccess(user, params.id), { auth: true, params: t.Object({ id }) })
+      .get("/:id", ({ user, params }) => s.getEventDetail(user, params.id), { auth: true, params: t.Object({ id }) })
       .put("/:id", ({ user, params, body }) => s.updateEvent(user, params.id, body), { ...admin, params: t.Object({ id }), body: eventBody })
 
       .get("/:id/challenges", async ({ user, params }) => {

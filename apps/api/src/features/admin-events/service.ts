@@ -21,6 +21,19 @@ export async function requireEventAccess(user: CurrentUser, eventId: string, wri
   throw forbidden();
 }
 
+/** GET /admin/events/:id: the event plus the counts shown on its admin tabs (active rows only). */
+export async function getEventDetail(user: CurrentUser, eventId: string) {
+  const event = await requireEventAccess(user, eventId);
+  const where = { eventId, ...active };
+  const [eventChallenges, teams, roles] = await Promise.all([
+    prisma.eventChallenge.count({ where }),
+    prisma.team.count({ where }),
+    prisma.eventRole.groupBy({ by: ["role"], where, _count: { _all: true } }),
+  ]);
+  const competitors = roles.find((r) => r.role === "competitor")?._count._all ?? 0;
+  return { ...event, _count: { eventChallenges, teams, roles: roles.reduce((n, r) => n + r._count._all, 0), competitors } };
+}
+
 // ---------- validation ----------
 
 export type FieldErrors = Record<string, string>;
@@ -413,4 +426,70 @@ export async function removeMember(teamId: string, userId: string) {
   const { count } = await prisma.teamMember.deleteMany({ where: { teamId, userId } });
   if (!count) throw notFound("สมาชิกในทีม");
   return getTeam(teamId);
+}
+
+// ---------- dashboard ----------
+
+const HOUR = 3600_000;
+const BKK = 7 * HOUR; // Asia/Bangkok has no DST
+const solved = ["first_blood", "success"] as ScoreTransactionStatus[];
+
+/** Start of the current Bangkok calendar day, as a UTC instant. */
+export const bangkokDayStart = (now: Date) => new Date(Math.floor((now.getTime() + BKK) / (24 * HOUR)) * 24 * HOUR - BKK);
+
+/**
+ * Admin home numbers. "Week" = the last 7 days (rolling), "today" = since Bangkok midnight.
+ * Submissions = answer rows of score_transactions (hint unlocks excluded); correct = first_blood + success.
+ */
+export async function dashboard(now = new Date()) {
+  const weekAgo = new Date(now.getTime() - 7 * 24 * HOUR);
+  const today = bangkokDayStart(now);
+  const firstHour = new Date(Math.floor(now.getTime() / HOUR) * HOUR - 23 * HOUR);
+  const [newUsersThisWeek, submissionsToday, correctToday, hours, [learners], solves, users] = await Promise.all([
+    prisma.user.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.scoreTransaction.count({ where: { type: "answer", createdAt: { gte: today } } }),
+    prisma.scoreTransaction.count({ where: { type: "answer", status: { in: solved }, createdAt: { gte: today } } }),
+    prisma.$queryRaw<{ hour: Date; total: number; correct: number }[]>`
+      SELECT date_trunc('hour', created_at) AS hour, COUNT(*)::int AS total,
+             COUNT(*) FILTER (WHERE status IN ('first_blood', 'success'))::int AS correct
+      FROM score_transactions
+      WHERE type = 'answer' AND created_at >= ${firstHour}
+      GROUP BY 1`,
+    prisma.$queryRaw<{ users: number; courses: number }[]>`
+      SELECT COUNT(DISTINCT user_id)::int AS users, COUNT(DISTINCT course_id)::int AS courses
+      FROM course_transactions WHERE status = 'active' AND created_at >= ${weekAgo}`,
+    prisma.scoreTransaction.findMany({
+      where: { status: { in: solved } },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: { status: true, createdAt: true, user: { select: { name: true, username: true } }, team: { select: { name: true } }, eventChallenge: { select: { challenge: { select: { name: true } } } } },
+    }),
+    prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 10, select: { name: true, username: true, createdAt: true } }),
+  ]);
+  const byHour = new Map(hours.map((h) => [h.hour.getTime(), h]));
+  const submissionsPerHour = Array.from({ length: 24 }, (_, i) => {
+    const t = firstHour.getTime() + i * HOUR;
+    return { hour: new Date(t).toISOString(), total: byHour.get(t)?.total ?? 0, correct: byHour.get(t)?.correct ?? 0 };
+  });
+  type Activity = { kind: "first_blood" | "solve" | "register"; actorName: string; subject: string | null; at: Date };
+  const recentActivity: Activity[] = [
+    ...solves.map((s) => ({
+      kind: s.status === "first_blood" ? ("first_blood" as const) : ("solve" as const),
+      actorName: s.team?.name ?? (s.user.name || s.user.username || "ผู้เล่น"),
+      subject: s.eventChallenge.challenge.name,
+      at: s.createdAt,
+    })),
+    ...users.map((u) => ({ kind: "register" as const, actorName: u.name || u.username || "ผู้เล่น", subject: null, at: u.createdAt })),
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 10);
+  return {
+    newUsersThisWeek,
+    submissionsToday,
+    correctToday,
+    submissionsPerHour,
+    activeLearnersThisWeek: learners?.users ?? 0,
+    activeCoursesThisWeek: learners?.courses ?? 0,
+    recentActivity,
+  };
 }

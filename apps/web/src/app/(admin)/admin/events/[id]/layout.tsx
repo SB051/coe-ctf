@@ -29,7 +29,7 @@ export default async function EventLayout({ children, params }: { children: Reac
           </>
         }
       />
-      <EventNav eventId={event.id} teamEvent={event.type === "team"} />
+      <EventNav eventId={event.id} teamEvent={event.type === "team"} counts={event._count} />
       {children}
     </>
   );

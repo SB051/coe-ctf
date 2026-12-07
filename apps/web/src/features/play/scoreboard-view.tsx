@@ -1,8 +1,9 @@
 "use client";
-import { ProjectorScreen, Timer } from "@phosphor-icons/react";
+import { Drop, ProjectorScreen, Timer } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { CategoryLabel } from "@/components/ui/category";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { Stat } from "@/components/ui/stat";
@@ -13,13 +14,16 @@ import { formatNumber } from "@/lib/format";
 import { Countdown } from "./countdown";
 import { usePolling } from "./hooks";
 import { eventStatus, typeLabel } from "./lib";
-import type { ScoreboardData, Standing } from "./types";
+import type { PublicScoreboardData, ScoreboardData, Standing } from "./types";
 
 const POLL_MS = 20_000;
 const timeFmt = new Intl.DateTimeFormat("th-TH", { timeStyle: "medium", timeZone: "Asia/Bangkok" });
+// shortcut: time of day only (as in the design); multi-day events lose the date, add it if that confuses.
+const hmFmt = new Intl.DateTimeFormat("th-TH", { timeStyle: "short", timeZone: "Asia/Bangkok" });
+const hm = (d: Date | string | null) => (d ? hmFmt.format(new Date(d)) : "-");
 
 /** Live scoreboard (polling). Same ranking function on the API for player and public views. Public = projector layout. */
-export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardData; source: "player" | "public"; meId?: string }) {
+export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardData | PublicScoreboardData; source: "player" | "public"; meId?: string }) {
   const id = initial.event.id;
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [data] = usePolling(
@@ -27,7 +31,7 @@ export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardD
     async () => {
       const res = source === "public" ? await api.public.events({ id }).scoreboard.get() : await api.events({ id }).scoreboard.get();
       if (res.data) setUpdatedAt(new Date());
-      return res.data as ScoreboardData | null;
+      return res.data as ScoreboardData | PublicScoreboardData | null;
     },
     POLL_MS,
   );
@@ -59,6 +63,7 @@ export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardD
 
   if (source === "public") {
     const main = team ? data.teams : data.individuals;
+    const firstBloods = "firstBloods" in data ? data.firstBloods : [];
     return (
       <div className="flex flex-col gap-7">
         <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
@@ -97,14 +102,18 @@ export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardD
                       <span className="font-display text-5xl leading-none font-bold tabular-nums xl:text-6xl">{r.rank}</span>
                       <span className="min-w-0 text-2xl leading-tight font-semibold break-words xl:text-3xl">{r.name}</span>
                     </div>
-                    <div className="flex items-baseline gap-3">
+                    <div className="flex flex-wrap items-baseline gap-x-3">
                       <span className="font-display text-4xl leading-none font-bold tabular-nums xl:text-5xl">{formatNumber(r.score)}</span>
                       <span className={cn("text-lg xl:text-xl", one ? "text-on-accent-2" : "text-ink-2")}>คะแนน</span>
+                      <span className={cn("ml-auto text-lg tabular-nums xl:text-xl", one ? "text-on-accent-2" : "text-ink-2")}>
+                        แก้แล้ว {formatNumber(r.solvedCount)} โจทย์
+                      </span>
                     </div>
                   </li>
                 );
               })}
             </ol>
+            <div className={cn("grid items-start gap-6 xl:gap-8", main.length > 3 && "xl:grid-cols-[minmax(0,1fr)_35rem]")}>
             {main.length > 3 && (
               <Panel flush>
                 <Table caption={team ? "อันดับทีม" : "อันดับ"}>
@@ -112,6 +121,7 @@ export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardD
                     <tr className="xl:text-xl">
                       <Th numeric className="w-24 xl:w-32">อันดับ</Th>
                       <Th>{team ? "ทีม" : "ชื่อ"}</Th>
+                      <Th numeric className="w-32 max-sm:hidden xl:w-40">แก้แล้ว</Th>
                       <Th numeric className="w-40 xl:w-56">คะแนน</Th>
                     </tr>
                   </THead>
@@ -120,6 +130,7 @@ export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardD
                       <Tr key={r.id}>
                         <Td numeric className="font-display text-2xl font-bold text-ink-2 xl:text-3xl">{r.rank}</Td>
                         <Td className="text-lg font-medium xl:text-3xl">{r.name}</Td>
+                        <Td numeric className="text-lg max-sm:hidden xl:text-2xl">{formatNumber(r.solvedCount)}</Td>
                         <Td numeric className="font-display text-2xl font-bold xl:text-4xl">{formatNumber(r.score)}</Td>
                       </Tr>
                     ))}
@@ -127,6 +138,30 @@ export function ScoreboardView({ initial, source, meId }: { initial: ScoreboardD
                 </Table>
               </Panel>
             )}
+            <section aria-labelledby="fb-title" className="rounded-panel bg-surface px-6 py-5 xl:px-7 xl:py-6">
+              <h2 id="fb-title" className="mb-2 flex items-center gap-2.5 text-xl font-semibold xl:text-2xl">
+                <Drop size={26} weight="fill" aria-hidden className="text-accent" />first blood ล่าสุด
+              </h2>
+              {firstBloods.length === 0 ? (
+                <p className="border-t border-line py-3.5 text-lg text-ink-2">ยังไม่มีใครได้ first blood</p>
+              ) : (
+                <ul>
+                  {firstBloods.map((f) => (
+                    <li key={`${f.challengeName}-${String(f.at)}`} className="flex items-center gap-4 border-t border-line py-3.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-lg font-semibold break-words xl:text-[1.375rem]">{f.challengeName}</p>
+                        <p className="text-ink-2 xl:text-lg">
+                          {f.holderName}
+                          {f.category && <> · <CategoryLabel name={f.category} /></>}
+                        </p>
+                      </div>
+                      <span className="text-ink-2 tabular-nums xl:text-xl">{hm(f.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            </div>
           </>
         )}
         {team && individuals}
@@ -182,8 +217,10 @@ function RankTable({ title, nameLabel, meLabel, rows, showTeam, highlight, empty
               <tr>
                 <Th className="w-20 sm:w-24">อันดับ</Th>
                 <Th>{nameLabel}</Th>
-                {showTeam && <Th>ทีม</Th>}
+                {showTeam && <Th className="max-sm:hidden">ทีม</Th>}
+                <Th numeric className="max-sm:hidden">แก้แล้ว</Th>
                 <Th numeric>คะแนน</Th>
+                <Th numeric className="max-sm:hidden">แก้ล่าสุด</Th>
               </tr>
             </THead>
             <TBody>
@@ -205,8 +242,10 @@ function RankTable({ title, nameLabel, meLabel, rows, showTeam, highlight, empty
                       {r.id === highlight && <Badge tone="strong">{meLabel}</Badge>}
                     </span>
                   </Td>
-                  {showTeam && <Td className="text-ink-2">{r.teamName}</Td>}
+                  {showTeam && <Td className="text-ink-2 max-sm:hidden">{r.teamName}</Td>}
+                  <Td numeric className="max-sm:hidden">{formatNumber(r.solvedCount)}</Td>
                   <Td numeric className="font-display text-xl font-bold">{formatNumber(r.score)}</Td>
+                  <Td numeric className="text-label text-ink-2 max-sm:hidden">{hm(r.lastSolvedAt)}</Td>
                 </Tr>
               ))}
             </TBody>
