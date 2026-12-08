@@ -1,7 +1,8 @@
 # CoE CTF
 
 CTF competitions and security courses for the Computer Engineering department, Prince of Songkla
-University. Rewrite of the legacy Flask/MongoDB app ("noppakao").
+University. Rewrite of the legacy Flask/MongoDB app
+[noppakao](https://github.com/r202-coe-psu/noppakao) (see Credits).
 
 Bun workspaces:
 
@@ -56,3 +57,10 @@ cookies.
 All packages read one root `.env` (Next and Prisma load it explicitly, Bun via `--env-file`).
 `apps/api/src/env.ts` validates the API's variables at boot; `apps/web/next.config.ts` fails if
 `API_INTERNAL_URL` is missing. See `.env.example` for every variable.
+
+## Credits
+
+CoE CTF is a rewrite of [noppakao](https://github.com/r202-coe-psu/noppakao) by
+[r202-coe-psu](https://github.com/r202-coe-psu), the original Flask/MongoDB CTF and course platform
+of the department. Its features, scoring rules and data model are the basis of this project, and
+`packages/db/scripts/migrate-legacy.ts` imports its data. Thanks to everyone who built and ran it.
