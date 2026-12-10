@@ -19,6 +19,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
   const pageCount = Math.ceil(data.total / data.pageSize);
   const filtered = Boolean(query.search || query.status || query.role || query.organizationId);
   const first = (data.page - 1) * data.pageSize;
+  // Detail links carry the list filters so its back link returns to the same filtered page.
+  const keep = listHref(params, query.page).replace("/admin/accounts", "");
 
   return (
     <>
@@ -58,7 +60,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                     <Tr key={u.id}>
                       <Td numeric className="hidden text-ink-2 lg:table-cell">{first + i + 1}</Td>
                       <Td className="min-w-0">
-                        <Link href={`/admin/accounts/${u.id}`} className="font-semibold break-words underline-offset-2 hover:underline">
+                        <Link href={`/admin/accounts/${u.id}${keep}`} className="font-semibold break-words underline-offset-2 hover:underline">
                           {name}
                         </Link>
                         {u.username && <div className="font-mono text-sm text-ink-2">{u.username}</div>}
@@ -76,7 +78,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                       <Td className="hidden sm:table-cell"><Badge tone={statusTone[u.status]}>{statusLabel[u.status]}</Badge></Td>
                       <Td>
                         <Link
-                          href={`/admin/accounts/${u.id}`}
+                          href={`/admin/accounts/${u.id}${keep}`}
                           aria-label={`แก้ไข ${name}`}
                           title="แก้ไข"
                           className="ml-auto grid size-10 place-items-center rounded-control text-ink transition-colors duration-120 hover:bg-raised"

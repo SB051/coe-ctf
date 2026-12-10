@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/shells/admin-shell";
 import { Badge, Panel } from "@/components/ui";
-import { roleLabel, statusLabel, statusTone } from "@/features/admin-users/logic";
+import { listHref, roleLabel, statusLabel, statusTone, toQuery, type ListParams } from "@/features/admin-users/logic";
 import { UserActions } from "@/features/admin-users/user-actions";
 import { UserForm } from "@/features/admin-users/user-form";
 import { serverApi } from "@/lib/api-server";
@@ -11,8 +11,9 @@ import { requireRole } from "@/lib/session";
 
 export const metadata: Metadata = { title: "รายละเอียดผู้ใช้" };
 
-export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AccountPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<ListParams> }) {
   const { id } = await params;
+  const list = await searchParams;
   const { api } = await serverApi();
   const [me, { data: u, error }, { data: orgs }] = await Promise.all([
     requireRole(["admin"]),
@@ -38,7 +39,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <AdminPageHeader
-        back={{ href: "/admin/accounts", label: "บัญชีผู้ใช้" }}
+        back={{ href: listHref(list, toQuery(list).page), label: "บัญชีผู้ใช้" }}
         title={u.name || u.username || "ผู้ใช้"} description={u.email} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel title="แก้ไขข้อมูล" description="รหัสผ่านแก้ที่นี่ไม่ได้ ใช้ปุ่มรีเซ็ตรหัสผ่านในส่วนจัดการบัญชี" className="order-2 lg:order-1">
