@@ -3,7 +3,7 @@ import { ListBullets, MagnifyingGlass, MinusCircle, PencilSimple, Plus, X } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Dialog, EmptyState, FormField, iconAction, Input, Note, Panel, Table, TBody, Td, Th, THead, Tr, CategoryLabel, useToast } from "@/components/ui";
+import { Badge, Button, Dialog, EmptyState, FormField, iconAction, Input, Note, Panel, Select, Table, TBody, Td, Th, THead, Tr, CategoryLabel, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { problemOf, type EventChallengeRow } from "./utils";
 
@@ -203,6 +203,7 @@ function AttachDialog({ eventId, onClose }: { eventId: string; onClose: () => vo
   const router = useRouter();
   const toast = useToast();
   const [list, setList] = useState<Available[] | null>(null);
+  const [cat, setCat] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Available[]>([]);
   const [busy, setBusy] = useState(false);
@@ -211,8 +212,10 @@ function AttachDialog({ eventId, onClose }: { eventId: string; onClose: () => vo
   useEffect(() => {
     void api.admin.events({ id: eventId })["available-challenges"].get().then(({ data }) => setList(data ?? []));
   }, [eventId]);
+  const catOf = (c: Available) => c.category?.name ?? "";
+  const cats = [...new Set((list ?? []).map(catOf))].sort((a, b) => a.localeCompare(b));
   const needle = q.trim().toLowerCase();
-  const shown = (list ?? []).filter((c) => !picked.some((p) => p.id === c.id) && `${c.name} ${c.category?.name ?? ""}`.toLowerCase().includes(needle)).slice(0, 30);
+  const shown = cat === null ? [] : (list ?? []).filter((c) => catOf(c) === cat && !picked.some((p) => p.id === c.id) && c.name.toLowerCase().includes(needle)).slice(0, 30);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -255,11 +258,20 @@ function AttachDialog({ eventId, onClose }: { eventId: string; onClose: () => vo
             <ScoreInputs prefix={`${c.id}.`} values={defaults} errors={problem?.index === i ? problem.fields : undefined} />
           </fieldset>
         ))}
-        <FormField label="ค้นหาโจทย์" hint="แสดงเฉพาะโจทย์ที่เปิดใช้และยังไม่อยู่ในการแข่งขันนี้">
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อโจทย์หรือหมวดหมู่" icon={<MagnifyingGlass />} />
+        <FormField label="หมวดหมู่" hint="แสดงเฉพาะโจทย์ที่เปิดใช้และยังไม่อยู่ในการแข่งขันนี้">
+          <Select value={cat === null ? "" : `=${cat}`} onChange={(e) => { setCat(e.target.value === "" ? null : e.target.value.slice(1)); setQ(""); }} disabled={!list?.length}>
+            <option value="">{list === null ? "กำลังโหลด…" : "เลือกหมวดหมู่"}</option>
+            {/* "=" prefix keeps the uncategorised option ("") distinct from the placeholder */}
+            {cats.map((c) => <option key={c} value={`=${c}`}>{c || "ไม่มีหมวดหมู่"}</option>)}
+          </Select>
         </FormField>
+        {cat !== null && (
+          <FormField label="ค้นหาโจทย์">
+            <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อโจทย์" icon={<MagnifyingGlass />} />
+          </FormField>
+        )}
         <ul className="divide-y divide-line rounded-control border border-line">
-          {shown.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-2">{list === null ? "กำลังโหลด…" : list.length ? "ไม่พบโจทย์ที่ตรงกับคำค้น" : "ไม่มีโจทย์ที่เพิ่มได้ สร้างโจทย์ในคลังโจทย์ก่อน"}</li>}
+          {shown.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-2">{list === null ? "กำลังโหลด…" : !list.length ? "ไม่มีโจทย์ที่เพิ่มได้ สร้างโจทย์ในคลังโจทย์ก่อน" : cat === null ? "เลือกหมวดหมู่ก่อน แล้วเลือกโจทย์" : "ไม่พบโจทย์ในหมวดหมู่นี้"}</li>}
           {shown.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => setPicked([...picked, c])} className="flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left transition-colors duration-120 hover:bg-raised">
