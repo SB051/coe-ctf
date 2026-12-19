@@ -1,0 +1,28 @@
+name: Main guard
+
+# sda-gcp is the GCP course-project branch and must never reach main (main deploys production).
+# pull_request_target runs this file from main, so a PR cannot edit the check away; it only runs git, never PR code.
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  not-sda-gcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Refuse sda-gcp commits
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git rev-parse -q --verify origin/sda-gcp >/dev/null || { echo "No sda-gcp branch on origin."; exit 0; }
+          base=$(git merge-base "$HEAD_SHA" origin/sda-gcp)
+          if ! git merge-base --is-ancestor "$base" origin/main; then
+            echo "::error::This PR carries commits from sda-gcp, which must never be merged into main."
+            exit 1
+          fi
