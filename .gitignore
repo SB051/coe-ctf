@@ -9,3 +9,9 @@ packages/db/src/generated
 .DS_Store
 next-env.d.ts
 migration-report.json
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/tfplan
+*.tfstate
+*.tfstate.backup
