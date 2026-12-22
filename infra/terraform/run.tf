@@ -29,3 +29,12 @@ resource "random_password" "admin" {
   length  = 20
   special = false
 }
+
+data "google_project" "this" {}
+
+# The GitHub connection for the trigger keeps its OAuth token in Secret Manager.
+resource "google_project_iam_member" "cloudbuild_agent_secrets" {
+  project = var.project
+  role    = "roles/secretmanager.admin"
+  member  = "serviceAccount:service-${data.google_project.this.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+}

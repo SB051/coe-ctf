@@ -14,7 +14,8 @@ apply:
 
 # Build both images, migrate + seed Cloud SQL, deploy ctf-api and ctf-web (cloudbuild.yaml).
 deploy:
-	gcloud builds submit --config cloudbuild.yaml --region=asia-southeast1 .
+	gcloud builds submit --config cloudbuild.yaml --region=asia-southeast1 \
+	  --substitutions=_APP_URL=$$($(TF) output -raw app_url) .
 
 # Turns deletion protection off first, then removes everything Terraform made.
 destroy: init
