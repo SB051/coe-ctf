@@ -26,10 +26,11 @@ resource "random_password" "auth" {
 
 locals {
   secrets = {
-    BETTER_AUTH_SECRET = random_password.auth.result
-    DATABASE_URL       = "postgresql://${google_sql_user.app.name}:${random_password.db.result}@${google_sql_database_instance.main.private_ip_address}:5432/${google_sql_database.app.name}"
-    S3_ACCESS_KEY      = google_storage_hmac_key.api.access_id
-    S3_SECRET_KEY      = google_storage_hmac_key.api.secret
+    BETTER_AUTH_SECRET  = random_password.auth.result
+    DATABASE_URL        = "postgresql://${google_sql_user.app.name}:${random_password.db.result}@${google_sql_database_instance.main.private_ip_address}:5432/${google_sql_database.app.name}"
+    S3_ACCESS_KEY       = google_storage_hmac_key.api.access_id
+    S3_SECRET_KEY       = google_storage_hmac_key.api.secret
+    SEED_ADMIN_PASSWORD = random_password.admin.result
   }
 }
 

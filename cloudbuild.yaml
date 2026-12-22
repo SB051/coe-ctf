@@ -1,0 +1,68 @@
+# make deploy -> gcloud builds submit. Builds both images, migrates + seeds Cloud SQL, deploys Cloud Run.
+# Cloud Run URLs are fixed: https://SERVICE-PROJECT_NUMBER.REGION.run.app, so web can be built against the api URL.
+substitutions:
+  _REGION: asia-southeast1
+  _REPO: asia-southeast1-docker.pkg.dev/${PROJECT_ID}/coe-ctf
+  _API_URL: https://ctf-api-${PROJECT_NUMBER}.asia-southeast1.run.app
+  _WEB_URL: https://ctf-web-${PROJECT_NUMBER}.asia-southeast1.run.app
+  _VPC: --network=ctf-vpc --subnet=ctf-asia-southeast1 --vpc-egress=private-ranges-only
+  _SECRETS: DATABASE_URL=DATABASE_URL:latest,BETTER_AUTH_SECRET=BETTER_AUTH_SECRET:latest,S3_ACCESS_KEY=S3_ACCESS_KEY:latest,S3_SECRET_KEY=S3_SECRET_KEY:latest,SEED_ADMIN_PASSWORD=SEED_ADMIN_PASSWORD:latest
+  _ENV: APP_URL=https://ctf-web-${PROJECT_NUMBER}.asia-southeast1.run.app,S3_ENDPOINT=https://storage.googleapis.com,S3_REGION=auto,S3_BUCKET=${PROJECT_ID}-uploads
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+serviceAccount: projects/${PROJECT_ID}/serviceAccounts/ctf-build@${PROJECT_ID}.iam.gserviceaccount.com
+
+steps:
+  - id: api-image
+    name: gcr.io/cloud-builders/docker
+    args: [build, --target=api, -t, "${_REPO}/api:${BUILD_ID}", .]
+  - id: api-push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REPO}/api:${BUILD_ID}"]
+
+  # Seed is idempotent; the admin password comes from Secret Manager.
+  - id: migrate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - >
+        gcloud run jobs deploy ctf-migrate --region=${_REGION} --image=${_REPO}/api:${BUILD_ID}
+        --service-account=ctf-api@${PROJECT_ID}.iam.gserviceaccount.com ${_VPC}
+        --set-secrets=${_SECRETS} --set-env-vars=${_ENV} --max-retries=0
+        --command=sh --args=-c,"cd /app/packages/db && bunx prisma migrate deploy && bunx prisma db seed"
+        --execute-now --wait
+
+  - id: api-deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - >
+        gcloud run deploy ctf-api --region=${_REGION} --image=${_REPO}/api:${BUILD_ID}
+        --service-account=ctf-api@${PROJECT_ID}.iam.gserviceaccount.com ${_VPC}
+        --set-secrets=${_SECRETS} --set-env-vars=${_ENV},NODE_ENV=production
+        --port=3001 --memory=512Mi --min-instances=0 --max-instances=3 --allow-unauthenticated
+
+  - id: web-image
+    name: gcr.io/cloud-builders/docker
+    waitFor: [api-push]
+    args: [build, --target=web, --build-arg, "API_INTERNAL_URL=${_API_URL}", -t, "${_REPO}/web:${BUILD_ID}", .]
+  - id: web-push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REPO}/web:${BUILD_ID}"]
+
+  - id: web-deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    waitFor: [web-push, api-deploy]
+    entrypoint: bash
+    args:
+      - -c
+      - >
+        gcloud run deploy ctf-web --region=${_REGION} --image=${_REPO}/web:${BUILD_ID}
+        --service-account=ctf-web@${PROJECT_ID}.iam.gserviceaccount.com
+        --set-env-vars=API_INTERNAL_URL=${_API_URL},NODE_ENV=production
+        --port=3000 --memory=512Mi --min-instances=0 --max-instances=3 --allow-unauthenticated
+        && echo "web: ${_WEB_URL}"

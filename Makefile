@@ -1,7 +1,7 @@
 # GCP (SDA project, branch sda-gcp). Run `infra/bootstrap.sh` once before the first `make plan`.
 TF := terraform -chdir=infra/terraform
 
-.PHONY: init plan apply destroy logs
+.PHONY: init plan apply deploy destroy logs
 
 init:
 	$(TF) init
@@ -11,6 +11,10 @@ plan: init
 
 apply:
 	$(TF) apply tfplan
+
+# Build both images, migrate + seed Cloud SQL, deploy ctf-api and ctf-web (cloudbuild.yaml).
+deploy:
+	gcloud builds submit --config cloudbuild.yaml --region=asia-southeast1 .
 
 # Turns deletion protection off first, then removes everything Terraform made.
 destroy: init
