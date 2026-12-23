@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { prisma } from "@coe-ctf/db";
 import { app } from "../../app";
+import { env } from "../../env";
 import { isCorrectAnswer } from "../../lib/answers";
 import { rateLimited, SUBMIT_LIMIT, TEAM_SIZE_LIMIT } from "./service";
 
@@ -587,5 +588,71 @@ describe("join by code", () => {
     const v = await signUp();
     for (let i = 0; i < SUBMIT_LIMIT.max; i++) expect((await call("POST", `/events/${ev.event.id}/join`, v.cookie, { code: `guess${i}` })).status).toBe(400);
     expect((await byCode(v.cookie, ev.code)).status).toBe(429);
+  });
+});
+
+describe("ctf-events publishing", () => {
+  const config = env as { PUBSUB_TOPIC: string };
+  const original = config.PUBSUB_TOPIC;
+  let sent: any[] = [];
+  let status = 200;
+  let fetchSpy: ReturnType<typeof spyOn>;
+  beforeEach(() => {
+    config.PUBSUB_TOPIC = "projects/p/topics/ctf-events";
+    sent = [];
+    status = 200;
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string, init: RequestInit) => {
+      if (url.startsWith("http://metadata.google.internal/")) return Response.json({ access_token: "tok" });
+      expect(url).toBe("https://pubsub.googleapis.com/v1/projects/p/topics/ctf-events:publish");
+      expect(new Headers(init.headers).get("authorization")).toBe("Bearer tok");
+      sent.push(JSON.parse(Buffer.from(JSON.parse(init.body as string).messages[0].data, "base64").toString()));
+      const res = new Response("{}", { status });
+      Object.defineProperty(res, "url", { value: url });
+      return res;
+    }) as unknown as typeof fetch);
+  });
+  afterEach(() => {
+    config.PUBSUB_TOPIC = original;
+    fetchSpy.mockRestore();
+  });
+
+  test("one message per scoring solve, matching the ledger row; nothing for fail, repeat or admin preview", async () => {
+    const ev = await makeEvent();
+    const [p1, p2] = [await joined(ev), await joined(ev)];
+    await submit(ev, await admin(), "CoE{h3llo}");
+    await submit(ev, p1.cookie, "wrong");
+    expect(sent).toEqual([]);
+    await submit(ev, p1.cookie, "CoE{h3llo}");
+    await submit(ev, p1.cookie, "CoE{h3llo}");
+    await submit(ev, p2.cookie, "CoE{h3llo}");
+    const solves = (await rows(ev.ec.id)).filter((r) => r.status !== "fail");
+    expect(sent).toEqual([[p1, "first_blood", 250], [p2, "success", 100]].map(([p, result, score], i) => ({
+      id: solves[i]!.id, result, occurredAt: solves[i]!.createdAt.toISOString(),
+      event: { id: ev.event.id, name: ev.event.name },
+      challenge: { id: ev.ec.id, name: ev.challenge.name, category: null },
+      solver: { type: "solo", id: (p as typeof p1).id, name: (p as typeof p1).name }, score,
+    })));
+  });
+  test("team events name the team, not the member", async () => {
+    const ev = await makeEvent("team");
+    const p = await joined(ev);
+    const team = await prisma.team.create({ data: { eventId: ev.event.id, name: `T ${tag()}`, members: { create: { userId: p.id } } } });
+    expect((await submit(ev, p.cookie, "CoE{h3llo}")).body.result).toBe("first_blood");
+    expect(sent.map((m) => m.solver)).toEqual([{ type: "team", id: team.id, name: team.name }]);
+    expect(JSON.stringify(sent)).not.toContain(p.id);
+  });
+  test("events outside the publish window are not sent", async () => {
+    const ev = await makeEvent("solo", { publish: [-120, -1] });
+    const p = await joined(ev);
+    expect((await submit(ev, p.cookie, "CoE{h3llo}")).body.result).toBe("first_blood");
+    expect(sent).toEqual([]);
+  });
+  test("a Pub/Sub failure does not fail the submission", async () => {
+    status = 503;
+    const ev = await makeEvent();
+    const p = await joined(ev);
+    expect((await submit(ev, p.cookie, "CoE{h3llo}")).body).toEqual({ result: "first_blood", score: 250, preview: false });
+    expect(sent).toHaveLength(1);
+    expect(await rows(ev.ec.id)).toHaveLength(1);
   });
 });

@@ -22,4 +22,6 @@ export const env = {
   S3_BUCKET: req("S3_BUCKET"),
   S3_ACCESS_KEY: req("S3_ACCESS_KEY"),
   S3_SECRET_KEY: req("S3_SECRET_KEY"),
+  /** projects/<project>/topics/<topic>; empty = solve events are not published. */
+  PUBSUB_TOPIC: process.env.PUBSUB_TOPIC ?? "",
 } as const;

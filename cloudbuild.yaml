@@ -48,7 +48,7 @@ steps:
       - >
         gcloud run deploy ctf-api --region=${_REGION} --image=${_REPO}/api:${BUILD_ID}
         --service-account=ctf-api@${PROJECT_ID}.iam.gserviceaccount.com ${_VPC}
-        --set-secrets=${_SECRETS} --set-env-vars=${_ENV},APP_URL=${_APP_URL},NODE_ENV=production
+        --set-secrets=${_SECRETS} --set-env-vars=${_ENV},APP_URL=${_APP_URL},NODE_ENV=production,PUBSUB_TOPIC=projects/${PROJECT_ID}/topics/ctf-events
         --port=3001 --memory=512Mi --min-instances=0 --max-instances=5 --allow-unauthenticated --ingress=internal
 
   - id: web-image

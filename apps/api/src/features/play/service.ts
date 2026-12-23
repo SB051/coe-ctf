@@ -1,6 +1,8 @@
 import { active, isUniqueViolation, prisma, type Event } from "@coe-ctf/db";
+import { env } from "../../env";
 import { isCorrectAnswer } from "../../lib/answers";
 import { ApiError, conflict, contributorCannotCompete, forbidden, notFound } from "../../lib/errors";
+import { publish } from "../../lib/pubsub";
 import type { CurrentUser } from "../../plugins/auth";
 
 // Defaults chosen for open PO questions (see docs/specs/play-and-events.md Q5, Q7, Q8, Q12).
@@ -532,6 +534,35 @@ async function playableChallenge(user: User, eventId: string, ecId: string) {
 
 export type SubmitResult = { result: "first_blood" | "success" | "fail" | "already_solved"; score: number; preview: boolean };
 
+/** Tells ctf-events about a committed solve (docs/pubsub-events.md). Never throws: the solve already counts. */
+async function publishSolve(id: string) {
+  if (!env.PUBSUB_TOPIC) return;
+  try {
+    const row = await prisma.scoreTransaction.findUniqueOrThrow({
+      where: { id },
+      select: {
+        status: true, score: true, createdAt: true, event: true,
+        team: { select: { id: true, name: true } },
+        user: { select: { id: true, name: true, username: true } },
+        eventChallenge: { select: { id: true, challenge: { select: { name: true, category: { select: { name: true } } } } } },
+      },
+    });
+    if (!phaseOf(row.event).published) return; // hidden events must not leak
+    const { challenge } = row.eventChallenge;
+    await publish({
+      id,
+      result: row.status,
+      occurredAt: row.createdAt,
+      event: { id: row.event.id, name: row.event.name },
+      challenge: { id: row.eventChallenge.id, name: challenge.name, category: challenge.category?.name ?? null },
+      solver: row.team ? { type: "team", ...row.team } : { type: "solo", id: row.user.id, name: displayName(row.user) },
+      score: row.score,
+    });
+  } catch (e) {
+    console.error("publishSolve failed", id, (e as Error)?.message);
+  }
+}
+
 export async function submitFlag(user: User, eventId: string, ecId: string, answer: string): Promise<SubmitResult> {
   const { event, ec, teamId, admin } = await playableChallenge(user, eventId, ecId);
   const correct = isCorrectAnswer(ec.challenge, answer, event.flagPrefix);
@@ -541,8 +572,9 @@ export async function submitFlag(user: User, eventId: string, ecId: string, answ
 
   const owner = event.type === "team" ? { teamId: teamId! } : { userId: user.id, teamId: null };
   const base = { type: "answer" as const, eventId, eventChallengeId: ec.id, userId: user.id, teamId: owner.teamId, answer };
+  let solveId = "";
   try {
-    return await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       // One submission at a time per (challenge, solver): makes "already solved?" + insert atomic,
       // so a wrong answer racing a teammate's solve is never penalised.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${ec.id}:${owner.teamId ?? user.id}`}))`;
@@ -556,15 +588,18 @@ export async function submitFlag(user: User, eventId: string, ecId: string, answ
       await tx.$executeRawUnsafe("SAVEPOINT first_blood");
       try {
         const score = ec.successScore + ec.firstBloodScore;
-        await tx.scoreTransaction.create({ data: { ...base, status: "first_blood", score } });
+        solveId = (await tx.scoreTransaction.create({ data: { ...base, status: "first_blood", score } })).id;
         return { result: "first_blood", score, preview: false } satisfies SubmitResult;
       } catch (e) {
         if (!isUniqueViolation(e, "score_tx_first_blood_uq")) throw e;
         await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT first_blood");
       }
-      await tx.scoreTransaction.create({ data: { ...base, status: "success", score: ec.successScore } });
+      solveId = (await tx.scoreTransaction.create({ data: { ...base, status: "success", score: ec.successScore } })).id;
       return { result: "success", score: ec.successScore, preview: false } satisfies SubmitResult;
     });
+    // Awaited: Cloud Run throttles the CPU once the response is sent.
+    if (solveId) await publishSolve(solveId);
+    return result;
   } catch (e) {
     // Backstop: the solve index fired anyway (e.g. a row written outside this flow).
     if (isUniqueViolation(e, "score_tx_team_solve_uq") || isUniqueViolation(e, "score_tx_user_solve_uq"))
