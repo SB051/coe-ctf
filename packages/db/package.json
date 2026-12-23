@@ -10,10 +10,11 @@
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy && prisma generate",
     "seed": "prisma db seed",
+    "seed:parallel": "bun --env-file=../../.env scripts/seed-parallel.ts",
     "studio": "prisma studio",
     "postinstall": "prisma generate",
     "typecheck": "tsc -p .",
-    "test": "bun --env-file=../../.env test src"
+    "test": "bun --env-file=../../.env test src scripts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

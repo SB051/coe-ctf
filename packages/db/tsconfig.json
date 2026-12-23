@@ -1,1 +1,1 @@
-{ "extends": "../../tsconfig.base.json", "compilerOptions": { "types": ["bun"] }, "include": ["src", "prisma", "prisma.config.ts"] }
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "types": ["bun"] }, "include": ["src", "scripts/seed-parallel*.ts", "prisma", "prisma.config.ts"] }
