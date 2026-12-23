@@ -22,7 +22,7 @@ gcloud services enable \
   pubsub.googleapis.com cloudfunctions.googleapis.com eventarc.googleapis.com \
   monitoring.googleapis.com logging.googleapis.com iam.googleapis.com \
   cloudresourcemanager.googleapis.com cloudbilling.googleapis.com billingbudgets.googleapis.com \
-  storage.googleapis.com cloudscheduler.googleapis.com
+  storage.googleapis.com cloudscheduler.googleapis.com workflows.googleapis.com
 
 echo "== Terraform state bucket $STATE_BUCKET"
 gcloud storage buckets describe "$STATE_BUCKET" >/dev/null 2>&1 ||
@@ -48,7 +48,20 @@ echo "== DR bucket $DR_BUCKET (Cloud SQL exports, kept 7 days)"
 gcloud storage buckets describe "$DR_BUCKET" >/dev/null 2>&1 ||
   gcloud storage buckets create "$DR_BUCKET" --location="$DR_REGION" --uniform-bucket-level-access
 LIFECYCLE=$(mktemp); printf '{"rule":[{"action":{"type":"Delete"},"condition":{"age":7}}]}' > "$LIFECYCLE"
-gcloud storage buckets update "$DR_BUCKET" --lifecycle-file="$LIFECYCLE" >/dev/null
+gcloud storage buckets update "$DR_BUCKET" --lifecycle-file="$LIFECYCLE" --public-access-prevention >/dev/null
+
+echo "== DR export service account (Cloud Scheduler -> Workflows -> Cloud SQL export)"
+DR_SA="ctf-dr@$PROJECT.iam.gserviceaccount.com"
+gcloud iam service-accounts describe "$DR_SA" >/dev/null 2>&1 ||
+  gcloud iam service-accounts create ctf-dr --display-name="coe-ctf daily DR export"
+# No predefined role is this narrow: cloudsql.viewer cannot export, cloudsql.editor can change the instance.
+gcloud iam roles describe ctfSqlExport --project="$PROJECT" >/dev/null 2>&1 ||
+  gcloud iam roles create ctfSqlExport --project="$PROJECT" --title="coe-ctf Cloud SQL export" \
+    --permissions=cloudsql.instances.get,cloudsql.instances.export >/dev/null
+for role in "projects/$PROJECT/roles/ctfSqlExport" roles/workflows.invoker; do
+  gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$DR_SA" --role="$role" \
+    --condition=None >/dev/null
+done
 
 echo "== On-prem service account (worker + probe on the department VM)"
 ONPREM="ctf-onprem@$PROJECT.iam.gserviceaccount.com"
@@ -72,7 +85,7 @@ for who in ${ROLE_B_EMAILS:-}; do  # Role B: storage test, Cloud Function, monit
 done
 for who in ${ROLE_C_EMAILS:-}; do  # Role C: on-prem VM, Compute VM, backup DR, restore test, k6
   grant "$who" roles/viewer roles/logging.viewer roles/compute.instanceAdmin.v1 roles/iam.serviceAccountUser \
-    roles/cloudsql.admin roles/cloudscheduler.admin roles/pubsub.editor
+    roles/cloudsql.admin roles/cloudscheduler.admin roles/workflows.editor roles/pubsub.editor
   gcloud storage buckets add-iam-policy-binding "$DR_BUCKET" --member="user:$who" \
     --role=roles/storage.objectAdmin >/dev/null
   gcloud iam service-accounts add-iam-policy-binding "$ONPREM" --member="user:$who" \
